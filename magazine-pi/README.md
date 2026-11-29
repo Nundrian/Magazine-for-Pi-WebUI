@@ -1,4 +1,7 @@
-# Magazine for Pi WebUI — 0.1.0-pi.10.5 reviewed candidate
+# Magazine for Pi WebUI — 0.1.0-pi.10.6
+
+Inline workflow manifests now support up to 1 MiB within the existing 4 MiB
+expanded-workflow budget. See [import limits](docs/IMPORT-LIMITS.md).
 
 Native Pi plugin ID `magazine-pi`. Run bounded cartridges in fresh saved worker
 sessions, using explicit models and tools, committed results and durable records.

@@ -32,7 +32,8 @@ _LIBRARY_MAX_DEPTH = 8
 _LIBRARY_MAX_FILE_BYTES = 1024 * 1024
 
 
-_LIBRARY_MAX_MANIFEST_BYTES = 64 * 1024
+# Inline-prompt workflows need the same bounded allowance as prompt files.
+_LIBRARY_MAX_MANIFEST_BYTES = _LIBRARY_MAX_FILE_BYTES
 
 
 _LIBRARY_MAX_TOTAL_BYTES = 4 * 1024 * 1024
@@ -353,8 +354,10 @@ def _library_copy_tree(source_fd, destination, budget, depth=0):
                 limit = _LIBRARY_MAX_FILE_BYTES
                 if depth == 0 and entry.name == "magazine.yaml":
                     limit = min(limit, _LIBRARY_MAX_MANIFEST_BYTES)
-                if budget["files"] > _LIBRARY_MAX_FILES or before.st_size > limit:
-                    raise _LibraryError("Workflow exceeds the file-count or file-size limit.")
+                if budget["files"] > _LIBRARY_MAX_FILES:
+                    raise _LibraryError(f"Workflow exceeds the {_LIBRARY_MAX_FILES}-file limit.")
+                if before.st_size > limit:
+                    raise _LibraryError(f"Workflow file {entry.name!r} is {before.st_size} bytes; limit is {limit // 1024} KiB.")
                 fd = os.open(entry.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=source_fd)
                 with os.fdopen(fd, "rb") as file:
                     opened = os.fstat(file.fileno())
@@ -516,8 +519,12 @@ def _library_zip_members(archive):
             total += info.file_size
             limit = (_LIBRARY_MAX_MANIFEST_BYTES if parts[-1] == "magazine.yaml"
                      else _LIBRARY_MAX_FILE_BYTES)
-            if files > _LIBRARY_MAX_FILES or info.file_size > limit or total > _LIBRARY_MAX_TOTAL_BYTES:
-                raise _LibraryError("ZIP exceeds file-count, file-size or expanded-content limits.", 413)
+            if files > _LIBRARY_MAX_FILES:
+                raise _LibraryError(f"ZIP exceeds the {_LIBRARY_MAX_FILES}-file limit.", 413)
+            if info.file_size > limit:
+                raise _LibraryError(f"ZIP file {name!r} is {info.file_size} bytes; limit is {limit // 1024} KiB.", 413)
+            if total > _LIBRARY_MAX_TOTAL_BYTES:
+                raise _LibraryError(f"ZIP exceeds the {_LIBRARY_MAX_TOTAL_BYTES // (1024 * 1024)} MiB expanded-content limit.", 413)
             if info.file_size > 128 * 1024 and info.file_size > max(1, info.compress_size) * _LIBRARY_MAX_EXPANSION_RATIO:
                 raise _LibraryError("ZIP exceeds the permitted expansion ratio.", 413)
         elif info.file_size:

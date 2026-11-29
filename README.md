@@ -74,7 +74,11 @@ Review the deliverables and use real task-specific tests.
 
 **[Technical guide: execution, checks, handovers and safeguards →](docs/TECHNICAL-GUIDE.md)**
 
-## What's new in 0.1.0-pi.10.5
+## What's new in 0.1.0-pi.10.6
+
+- **Larger inline workflows:** `magazine.yaml` can now be up to 1 MiB. The overall expanded-content cap stays at 4 MiB, and oversized-file errors identify the file and its limit. See [workflow import limits](docs/IMPORT-LIMITS.md).
+
+The following pi.10.5 improvements are retained:
 
 - **29 November client update:** load an assignments JSON file to check and automatically fill every model selection. Schema 1.0 and 1.1 files are supported. Prepare and Start remain separate. See the [assignment-file guide](docs/UI8-OPERATOR-GUIDE.md#load-model-assignments-json).
 - **Model and reasoning controls:** automatic Ollama chat-model discovery, individual and bulk assignment, workflow and cartridge reasoning overrides, explicit inheritance of Pi settings, and reusable setup assignments.
@@ -83,9 +87,9 @@ Review the deliverables and use real task-specific tests.
 - **Runtime fixes:** truncated SDK responses are correctly classified, native compaction events reach the ledger, and reported compaction tokens are counted once. Missing usage remains unknown rather than being reported as zero.
 - **Safe file management:** workspace-local recoverable trash works across Windows-backed workspaces and Linux-managed state. Existing checkpoint and non-overwriting Finished Work export repairs are retained.
 
-## Development status — 27 November 2026
+## Development status — 29 November 2026
 
-Current source: **0.1.0-pi.10.5 (reviewed candidate)**, published on main. This supersedes pi.10.4. See [the full changelog](CHANGELOG.md) and [current corrective notes](docs/PI105-CORRECTIVE.md).
+Current source: **0.1.0-pi.10.6**, adding a bounded import-limit correction to the reviewed pi.10.5 runtime. The new import tests preserve the original 150-cartridge ZIP and verify its prompts and assignments without starting work. See [the full changelog](CHANGELOG.md), [import limits](docs/IMPORT-LIMITS.md) and [pi.10.5 runtime notes](docs/PI105-CORRECTIVE.md).
 
 The final isolated acceptance on 27 November 2026 passed 1,066 Linux regression tests (one legacy skip), 21 JavaScript/native-host tests and Firefox interface tests. Three real-model workflows committed all 28 cartridges (8/8, 8/8 and 12/12) using Qwen and Ornith 9B models. Tests covered sequential and round-robin scheduling, restart/recovery, native compaction, model/reasoning selection and deletion/restoration. A maximum of one upstream inference request was observed during the round-robin runs. Earlier failed attempts and partial usage were retained, not counted as successful attempts. The legacy pi.5 upgrade test requires its historical archive and SDK 1.0.2. Other host/SDK pairs, private external integrations and full project acceptance were not re-certified. Production installation is a separate step.
 
@@ -93,7 +97,7 @@ The final isolated acceptance on 27 November 2026 passed 1,066 Linux regression 
 
 ## Install and compatibility
 
-Current source version: **0.1.0-pi.10.5**: kernel-enforced worker isolation,
+Current source version: **0.1.0-pi.10.6**: kernel-enforced worker isolation,
 controller-integrity checks, dependable Stop and state repair, restore-point
 management, automatic Ollama model discovery and guarded interrupted-run
 reconciliation. See the [changelog](CHANGELOG.md). The tested Docker Desktop deployment uses

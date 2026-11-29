@@ -1,4 +1,4 @@
-# Install or update Magazine 0.1.0-pi.10.5
+# Install or update Magazine 0.1.0-pi.10.6
 
 Plugin ID: `magazine-pi`. This is the native Pi plugin, separate from Open WebUI
 Magazine and the older Magazine Simple for Pi plugin. The distributed ZIP contains
@@ -33,7 +33,7 @@ workflow import to install this software ZIP.
 
 ## Obtain the plugin from GitHub
 
-The repository's `main` branch contains the plugin source, including the 29 November assignment-file client update; no GitHub Release is required. Clone it into a new staging directory and record the checked-out commit:
+The repository's `main` branch contains the plugin source, including the 29 November assignment-file loader and 1 MiB manifest allowance; no GitHub Release is required. Clone it into a new staging directory and record the checked-out commit:
 
 ```powershell
 git clone https://github.com/Nundrian/Magazine-for-Pi-WebUI.git Magazine-Pi-source
@@ -42,9 +42,9 @@ git log -1 --format=fuller
 Get-Content .\magazine-pi\manifest.json
 ```
 
-Commit `83c36bf7456504fc32a34893d9feee06e1c5976e` remains the reviewed pi.10.5 execution baseline. The later assignment-file update changes only the client and documentation. Checking out that historical commit omits the new file picker.
+Commit `83c36bf7456504fc32a34893d9feee06e1c5976e` remains the reviewed pi.10.5 execution baseline. Later updates add the assignment-file client and raise the manifest limit; checking out that historical commit omits both. See [current import limits](IMPORT-LIMITS.md).
 
-Confirm version 0.1.0-pi.10.5. The folder to install is `magazine-pi`, not the repository root. Stage it at a path accessible to the existing Pi host and use the supported plugin installation/update lifecycle below. Do not clone over an installed plugin or private configuration. For an already functioning deployment, do not rebuild images, recreate containers, change mounts or modify other applications just to update Magazine. If packaging is preferred, build locally with `python scripts/build_release.py` from the repository root.
+Confirm version 0.1.0-pi.10.6. The folder to install is `magazine-pi`, not the repository root. Stage it at a path accessible to the existing Pi host and use the supported plugin installation/update lifecycle below. Do not clone over an installed plugin or private configuration. For an already functioning deployment, do not rebuild images, recreate containers, change mounts or modify other applications just to update Magazine. If packaging is preferred, build locally with `python scripts/build_release.py` from the repository root.
 
 Read [pi.10.5 corrective notes](PI105-CORRECTIVE.md) for acceptance and rollback restrictions. Verify an idle checkpoint and preserve the actual state volume before changing the plugin.
 
@@ -55,7 +55,7 @@ manifest.json, index.mjs, client/ and the Python service files. For a Compose
 service called `pi-web-ui`, from the folder containing its Compose file:
 
 ```powershell
-Expand-Archive -LiteralPath .\Magazine-Pi-0.1.0-pi.10.5-plugin.zip -DestinationPath .\package
+Expand-Archive -LiteralPath .\Magazine-Pi-0.1.0-pi.10.6-plugin.zip -DestinationPath .\package
 $packagePath = (Resolve-Path .\package).Path
 docker compose stop pi-web-ui
 docker compose run --rm --no-deps --volume "${packagePath}:/opt/magazine-install:ro" pi-web-ui install /opt/magazine-install/magazine-pi --data-dir /app/.pi-web
@@ -92,11 +92,11 @@ workflow's project lives in another mounted folder, list its container path ther
 ```
 
 `workerSandbox` defaults to `"required"`: a worker that cannot be confined is not
-started. `"off"` is an explicit, unsafe opt-out. Check **Manage → Worker isolation**. For a named data volume, write the same
+started. `"off"` is an explicit, unsafe opt-out. Check **Manage â†’ Worker isolation**. For a named data volume, write the same
 configuration inside that volume rather than assuming a Windows `data` folder.
 
 Start with `docker compose up -d`, use Pi's native token sign-in, then open
-**Plugins → Magazine**. Confirm version 0.1.0-pi.10.5. Native token, networking
+**Plugins â†’ Magazine**. Confirm version 0.1.0-pi.10.6. Native token, networking
 and model-provider setup remain Pi's responsibility; no extra login service is
 added by Magazine. Ollama chat models are discovered automatically where supported; saved model assignments are preserved.
 
@@ -109,7 +109,7 @@ ordinary browser connections to unload and reactivate only `magazine-pi`:
    plugin folder in an accessible local directory; preserve its private config.
 2. Run `pi-web-ui uninstall magazine-pi --data-dir <actual-data-dir>` in the host.
 3. Refresh/connect the browser and confirm Magazine has disappeared. Other
-   plugins stay active. Do not use global **Plugins → Reload**.
+   plugins stay active. Do not use global **Plugins â†’ Reload**.
 4. Run `pi-web-ui install <staged-magazine-pi-folder> --data-dir <actual-data-dir>`.
    Ensure the existing private configuration is in place before activation.
 5. Refresh the browser, confirm the new version and check the panels/catalogue.
@@ -123,7 +123,7 @@ without reloading the running service; refresh the browser to load the new asset
 
 Choose a workflow and explicitly **Load your workflow**. Review models/tools,
 choose **Prepare workflow**, inspect its READY run, then choose **Start workflow**
-only when execution is intended. Use **Previous work → View previous work** to
+only when execution is intended. Use **Previous work â†’ View previous work** to
 open a saved run without starting it. Confirm the individual-cartridge ledger,
 full Chats list, Results and Manage. New appearance settings affect only Magazine.
 See UI8-ALIGNMENT.md for exact evidence and testing limits.
@@ -158,7 +158,7 @@ refused if the mount is missing.
 
 ## Repairing a run whose state is damaged
 
-See [PI9-RELIABILITY.md §3-4](PI9-RELIABILITY.md): Stop stays available; Repair
+See [PI9-RELIABILITY.md Â§3-4](PI9-RELIABILITY.md): Stop stays available; Repair
 state keeps the damaged file and rebuilds a HALTED state from verified records
 without starting anything.
 

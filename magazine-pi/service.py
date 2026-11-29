@@ -39,7 +39,7 @@ import pi_dispatch as PiDispatchModule
 import restore_points as rp
 import sandbox
 
-VERSION = '0.1.0-pi.10.5'
+VERSION = '0.1.0-pi.10.6'
 CORE = {'ok': True}
 for key, module in {'ar':'async_runner','state':'state','ss':'state_store',
     'doc':'document','rp':'run_preparation','ra':'run_action','rl':'run_lock',

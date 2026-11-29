@@ -393,7 +393,7 @@
       "sha256": "c77eb0e4ee8e46503f2755cd2371683dad10026217b81f2de6fe5bf5e28392cc"
     }
   ],
-  "helper_sha256": "20f2aec30fa104ac61a581b230fd80392b94e65b74fd4e4968f27825ed47de70",
+  "helper_sha256": "099a89904321a501cf8deb3516f97746ba696a42975c91433e9cce131b055b03",
   "pi6_adaptation": {
     "source_repository": "https://github.com/Nundrian/Magazine",
     "source_commit": "09a8706e5f01fe6d8db0b8941ccf0d772b374005",
@@ -476,7 +476,8 @@
   "pi_helper_changes": [
     "Typed publication errno and server-only filesystem diagnostics",
     "Export fallback based on captured unsupported error, never stale ctypes errno",
-    "Expose process-incarnation evidence and reconcile extinct RUNNING owners without requiring an existing STOP"
+    "Expose process-incarnation evidence and reconcile extinct RUNNING owners without requiring an existing STOP",
+    "Allow 1 MiB inline manifests within unchanged archive budgets; report specific file/count/expanded-size failures"
   ],
   "pi_core_changes": {
     "recovery_action.py": {

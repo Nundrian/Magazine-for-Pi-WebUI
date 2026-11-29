@@ -1,5 +1,13 @@
 # Changelog — Magazine for Pi WebUI
 
+## 0.1.0-pi.10.6 — 29 November 2026
+
+- Raise the `magazine.yaml` limit from 64 KiB to 1 MiB for workflows with inline cartridge prompts. Import, listing, preview and protocol snapshots share the new boundary.
+- Oversized ZIP errors identify the offending file and its limit. File-count and total expanded-content errors are reported separately.
+- Retain the 8 MiB ZIP-upload limit, 4 MiB total expanded-content limit, 256-file limit, expansion-ratio checks and existing path, schema and atomic-publication protections.
+- Regression checks cover the former boundary, the exact new boundary, rejection above it and import/reopen of the unchanged operator-supplied 150-cartridge ZIP. No workflow execution is part of this update. See [import limits](docs/IMPORT-LIMITS.md).
+- Validation: 56 import/publication checks and 162 workflow, model-plan and protocol checks passed in network-disabled Linux containers. The pi.10.5 real-model acceptance record below remains historical; no inference was started for this patch.
+
 ## 29 November 2026 — pi.10.5 assignment-file client update
 
 - **Set up → Model assignments (JSON) → Load model assignments JSON** accepts a local assignments file and automatically fills the model selections after full validation. Prepare and Start remain separate actions.
