@@ -61,7 +61,11 @@ provide the committed result or replace the run's required file handover.
 
 ## Assignment format
 
-Use **Validate suggestions** and **Apply suggestions** to load a plan into setup.
+In **Set up → Model assignments (JSON)**, **Load model assignments JSON** checks
+a selected JSON file and automatically fills the model selections. Loading a file
+does not prepare or start a run. For pasted JSON or an imported ZIP sidecar, expand
+**Paste or review assignments JSON**, then use **Validate assignments** and
+**Apply assignments**.
 Edit the allocation independently before preparing and choose **Export setup
 assignments** to save what is currently shown.
 

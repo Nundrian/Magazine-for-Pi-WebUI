@@ -26,7 +26,7 @@ results and token figures shown are illustrations, not a live-model benchmark.*
 
 1. Open **Plugins → Magazine** in Pi WebUI.
 2. Import a workflow ZIP, or load a valid JSON workflow.
-3. Read the steps. Choose a model and only the tools the work needs.
+3. Read the steps. Choose models manually, or use **Set up → Model assignments (JSON) → Load model assignments JSON** to fill them from a file. Select only the tools the work needs.
 4. Choose **Prepare workflow**. This saves a **READY** run; nothing executes yet.
 5. Review it, then choose **Start workflow**.
 6. Read the results, inspect the chats and download the records you need.
@@ -76,6 +76,7 @@ Review the deliverables and use real task-specific tests.
 
 ## What's new in 0.1.0-pi.10.5
 
+- **29 November client update:** load an assignments JSON file to check and automatically fill every model selection. Schema 1.0 and 1.1 files are supported. Prepare and Start remain separate. See the [assignment-file guide](docs/UI8-OPERATOR-GUIDE.md#load-model-assignments-json).
 - **Model and reasoning controls:** automatic Ollama chat-model discovery, individual and bulk assignment, workflow and cartridge reasoning overrides, explicit inheritance of Pi settings, and reusable setup assignments.
 - **Execution and recovery:** sequential or round-robin scheduling, guarded duplicate execution, explicit recovery without starting inference, and persistent results, chats and handovers.
 - **Interface fixes:** stale allocation responses cannot overwrite newer choices; Manage refreshes completed run status and deletion controls without disturbing focus or confirmations.

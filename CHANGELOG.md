@@ -1,5 +1,13 @@
 # Changelog — Magazine for Pi WebUI
 
+## 29 November 2026 — pi.10.5 assignment-file client update
+
+- **Set up → Model assignments (JSON) → Load model assignments JSON** accepts a local assignments file and automatically fills the model selections after full validation. Prepare and Start remain separate actions.
+- The file picker is visible without opening the optional GPT/Claude planner controls. Pasted JSON still has separate Validate and Apply controls.
+- Supports schema 1.0 and 1.1, UTF-8 with an optional byte-order mark, and the existing 128 KiB limit. Invalid files leave selections unchanged; late reads and validation replies cannot overwrite a newer file, edited JSON or a different workflow.
+- The update changes the client and documentation only; the pi.10.5 execution service, state format and compatibility requirements are unchanged.
+- Validation: 26 JavaScript checks passed, including all 127 assignments in the operator-provided example; two native-host checks were skipped because their host package was not configured. Live Windows browser acceptance was blocked by the computer-use browser policy and is not claimed.
+
 ## 0.1.0-pi.10.5 — 27 November 2026 (reviewed candidate)
 
 - Ollama discovery supplies absent chat metadata and exact model-name fallbacks while preserving configured values.

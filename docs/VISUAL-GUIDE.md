@@ -73,10 +73,11 @@ Set up is the review stage before you create a new saved run.
 - **Workflow steps** preserves the order. Expand a cartridge to read its full
   prompt. Selection checkboxes are used for bulk model assignment; they are
   not a command to omit unchecked cartridges from execution.
-- **GPT/Claude suggestions (optional)** builds a reviewable brief for an external
-  planner you choose. Magazine sends no automatic external AI request. Review
-  sensitive prompts before copying. Pasted JSON must be validated, then explicitly
-  applied. Validation alone changes nothing.
+- **Model assignments (JSON)** lets you choose an assignments file and automatically
+  fill every model selection after validation. Loading it does not prepare or start
+  work. Expand **Create a plan with GPT/Claude (optional)** to build a brief for an
+  external planner; review sensitive prompts before copying. Magazine sends no
+  automatic external AI request. Pasted JSON has separate Validate and Apply controls.
 - **Tools and protection** controls selected allowed tools, Antiloop and the
   handover mode. No tools are selected by default. A shell tool has real Pi-process
   permissions; the tool list is not a filesystem sandbox.

@@ -322,14 +322,19 @@ export default {
       const upload=q('zip').closest('.row'),jsonBox=q('json').closest('details');workflows.insertBefore(importBox,upload);importBox.append(upload,jsonBox);
       const manageWorkflows=make('button',{'data-id':'manage-workflows',text:'Manage / delete workflows'});workflows.append(make('div',{cls:'library-actions'},manageWorkflows));
       const modelOverview=make('p',{cls:'allocation','data-id':'allocation',text:'Load a workflow to review model assignments.'});
-      const plan=make('details',{'data-id':'plan-box'},make('summary',{text:'GPT/Claude suggestions (optional)'}));
-      const planContent=make('div');planContent.innerHTML=`<p>Copy a brief to your chosen planner, then paste its JSON suggestions. Magazine makes no remote AI call. Suggestions affect new preparation only.</p>
+      const plan=make('details',{'data-id':'plan-box',open:true},make('summary',{text:'Model assignments (JSON)'}));
+      const planContent=make('div');planContent.innerHTML=`<p>Load an assignments JSON file to automatically fill in the models for this workflow. Magazine checks every assignment before changing setup. Prepare and Start remain separate actions.</p>
+        <label>Load model assignments JSON<input type="file" data-id="plan-file" accept=".json,application/json" aria-describedby="mag-plan-file-help"></label>
+        <p class="dim" id="mag-plan-file-help">Load the matching workflow first, then choose a file such as model-assignments.json. Maximum size: 128 KiB.</p>
+        <details><summary>Create a plan with GPT/Claude (optional)</summary><p>Copy a brief to your chosen planner. Magazine makes no remote AI call.</p>
         <p class="dim">Review prompts for sensitive information before sharing them. Qwen3-Coder-30B-A3B is non-thinking; model-card claims do not establish local tool-call reliability.</p>
         <label><input type="checkbox" data-id="brief-consent"> I have reviewed the prompts and will remove sensitive information before sharing.</label>
         <button data-id="brief-build">Build planning brief</button><button data-id="brief-copy" disabled>Copy reviewed brief</button>
-        <label>Planning brief (review and edit before copying)<textarea data-id="planning-brief"></textarea></label>
-        <label>Suggested model assignments (JSON)<textarea data-id="plan-json" spellcheck="false"></textarea></label>
-        <button data-id="plan-check">Validate suggestions</button><button data-id="plan-export">Export setup assignments</button><button data-id="plan-apply" disabled>Apply suggestions</button>
+        <label>Planning brief (review and edit before copying)<textarea data-id="planning-brief"></textarea></label></details>
+        <details data-id="plan-paste"><summary>Paste or review assignments JSON</summary>
+        <label>Model assignments (JSON)<textarea data-id="plan-json" spellcheck="false"></textarea></label>
+        <button data-id="plan-check">Validate assignments</button><button data-id="plan-apply" disabled>Apply assignments</button></details>
+        <button data-id="plan-export">Export setup assignments</button>
         <p data-id="plan-state" role="status">No suggestions applied.</p><div class="plan-preview" data-id="plan-preview"></div>`;
       plan.append(planContent);setup.insertBefore(q('preview-head'),setup.children[1]);setup.insertBefore(modelOverview,setup.children[2]);setup.insertBefore(plan,q('bulk'));
       const advanced=make('details',{cls:'tool-settings',open:true},make('summary',{text:'Tools and protection'}));
@@ -337,7 +342,7 @@ export default {
       const prepareButton=q('prepare'),prepareHelp=prepareButton.nextElementSibling;
       setup.insertBefore(q('cart-tools'),plan);setup.insertBefore(q('cartridges'),plan);
       const steps=make('details',{'data-id':'workflow-steps',open:true},make('summary',{'data-id':'workflow-steps-title',text:'Workflow steps'}));
-      setup.insertBefore(steps,plan);steps.append(q('bulk'),q('cart-tools'),q('cartridges'));
+      setup.insertBefore(steps,plan);steps.append(q('bulk'),q('cart-tools'),q('cartridges'));setup.insertBefore(plan,steps);
       setup.append(make('div',{cls:'prepare-actions'},prepareButton,prepareHelp));
       const ledger=panels.ledger;ledger.innerHTML=`<h2>Cartridge ledger</h2><div class="row"><label>Cartridge<select data-id="cartridge-select"></select></label><div class="shrink"><button data-id="cartridge-prev">Previous</button><button data-id="cartridge-next">Next</button><button data-id="cartridge-chat">View in Chats</button></div></div>`;
       ledger.append(q('ledger-filter').closest('label'),q('ledger'),q('activity-box'),q('markdown-box'));
@@ -565,21 +570,23 @@ export default {
       const v=await call('planning_brief',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document)});q('planning-brief').value=v.warning+'\n\n'+v.brief;q('brief-copy').disabled=false;message('Planning brief ready. Review and edit sensitive content before copying.');});
     button('brief-copy',async()=>{if(!q('brief-consent').checked)throw new Error('Review the sensitive-content warning before copying');await navigator.clipboard.writeText(q('planning-brief').value);message('Planning brief copied. Review it before sharing.');});
     q('brief-consent').addEventListener('change',()=>{q('brief-copy').disabled=!q('brief-consent').checked||!q('planning-brief').value;});
-    q('plan-json').addEventListener('input',()=>{planRevision++;planCandidate=null;q('plan-preview').replaceChildren();q('plan-apply').disabled=true;q('plan-state').textContent=planApplied?'Suggestions changed. Current setup still uses the applied assignments.':'Suggestions changed. Validate before applying.';});
-    button('plan-check',async()=>{planCandidate=null;q('plan-apply').disabled=true;q('plan-state').textContent='No validated suggestions applied. Review any validation error above.';if(!preview)throw new Error('Load a workflow first');const revision=++planRevision;
+    function invalidatePlan(){planRevision++;planCandidate=null;q('plan-preview').replaceChildren();q('plan-apply').disabled=true;}
+    q('plan-json').addEventListener('input',()=>{invalidatePlan();q('plan-state').textContent=planApplied?'Assignments changed. Current setup still uses the applied assignments.':'Assignments changed. Validate before applying.';});
+    async function checkPlan(){planCandidate=null;q('plan-apply').disabled=true;q('plan-state').textContent='No validated assignments applied. Review any validation error above.';if(!preview)throw new Error('Load a workflow first');const revision=++planRevision;
       let v;
       try{v=await call('model_plan',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document),plan:q('plan-json').value});}
       catch(error){if(revision===planRevision)throw error;return;}
       if(closed||revision!==planRevision)return;
       planCandidate=v.plan;q('plan-preview').replaceChildren(...v.plan.cartridge_ids.map(id=>make('p',{text:`${id}: ${v.plan.cartridge_models[id]}${v.plan.rationale[id]?' — '+v.plan.rationale[id]:''}`})));
-      q('plan-state').textContent='All assignments are valid in the current Pi catalogue. Review, then Apply.';q('plan-apply').disabled=applyingPlan;message('Suggestions validated. Review them before Apply.');});
-    button('plan-apply',async()=>{if(applyingPlan)return;if(!planCandidate||!preview)throw new Error('Validate suggestions first');
-      const revision=planRevision;applyingPlan=true;q('plan-apply').disabled=true;
+      q('plan-state').textContent='All assignments are valid in the current Pi catalogue. Review, then Apply.';q('plan-apply').disabled=applyingPlan;message('Assignments validated. Review them before Apply.');return true;}
+    button('plan-check',checkPlan);
+    async function applyPlan(){if(applyingPlan)return;if(!planCandidate||!preview)throw new Error('Validate assignments first');
+      const revision=planRevision;applyingPlan=true;q('plan-apply').disabled=true;q('plan-file').disabled=true;
       let v;try{v=await call('model_plan',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document),plan:planCandidate});}
       catch(error){if(revision===planRevision)throw error;return;}
-      finally{applyingPlan=false;q('plan-apply').disabled=!planCandidate;}
+      finally{applyingPlan=false;q('plan-apply').disabled=!planCandidate;q('plan-file').disabled=false;}
       if(closed||revision!==planRevision)return;
-      const selects=[...q('cartridges').querySelectorAll('select[data-cartridge]')];if(selects.some(s=>!v.plan.cartridge_models[s.dataset.cartridge]))throw new Error('Workflow changed; reload suggestions');
+      const selects=[...q('cartridges').querySelectorAll('select[data-cartridge]')];if(selects.some(s=>!v.plan.cartridge_models[s.dataset.cartridge]))throw new Error('Workflow changed; reload assignments');
       const changes=selects.map(s=>`${s.dataset.cartridge}: ${(q('individual').checked&&s.value)||q('shared-model').value||'Unassigned'} → ${v.plan.cartridge_models[s.dataset.cartridge]}${v.plan.rationale[s.dataset.cartridge]?' — '+v.plan.rationale[s.dataset.cartridge]:''}`);
       q('individual').checked=true;q('shared-model').value='';q('bulk').hidden=false;q('bulk-apply').disabled=false;for(const s of selects){s.hidden=false;s.value=v.plan.cartridge_models[s.dataset.cartridge];}
       if(v.plan.schema_version==='1.1'){
@@ -587,7 +594,29 @@ export default {
         for(const input of q('cartridges').querySelectorAll('select[data-thinking]'))
           setThinking(input,v.plan.cartridge_thinking_levels?.[input.dataset.thinking]??'');
       }
-      planApplied=v.plan;planCandidate=null;q('plan-apply').disabled=true;q('workflow-steps').open=true;q('plan-state').textContent='Applied to setup only. You may override models manually; Prepare and Start are still separate actions.';q('plan-preview').replaceChildren(...changes.map(text=>make('p',{text})));allocation();message('Suggestions applied to setup. Review manual overrides, then Prepare.');});
+      planApplied=v.plan;planCandidate=null;q('plan-apply').disabled=true;q('workflow-steps').open=true;q('plan-state').textContent='Applied to setup only. You may override models manually; Prepare and Start are still separate actions.';q('plan-preview').replaceChildren(...changes.map(text=>make('p',{text})));allocation();message('Assignments applied to setup. Review the selections, then Prepare.');return true;}
+    button('plan-apply',applyPlan);
+    q('plan-file').addEventListener('change',attempt(async()=>{
+      const input=q('plan-file'),file=input.files?.[0];input.value='';if(!file)return;
+      invalidatePlan();const revision=planRevision;
+      try{
+        if(!preview)throw new Error('Load the matching workflow first, then choose the assignments JSON file again.');
+        if(file.size>128*1024)throw new Error('Model assignments file exceeds 128 KiB.');
+        q('plan-state').textContent='Reading '+file.name+'…';
+        const raw=await file.text();
+        if(closed||revision!==planRevision)return;
+        q('plan-json').value=raw.replace(/^\uFEFF/,'');
+      }catch(error){if(closed||revision!==planRevision)return;q('plan-state').textContent='Assignments were not loaded: '+error.message;throw error;}
+      // Validation and Apply both recheck the live catalogue and workflow identity.
+      // Their revision guards also discard late replies after edits or a workflow change.
+      const fileRevision=planRevision+1;
+      try{
+        if(await checkPlan()&&await applyPlan()){
+          q('plan-state').textContent=`Loaded ${file.name}. Applied ${planApplied.cartridge_ids.length} model assignments to setup. Review the selections, then Prepare.`;
+          message(q('plan-state').textContent);
+        }
+      }catch(error){if(closed||fileRevision!==planRevision)return;q('plan-state').textContent='Assignments were not loaded: '+error.message;throw error;}
+    }));
     button('rp-select-all',()=>{for(const p of restorePoints)if(p.can_delete)rpSelected.add(p.trash_id);for(const b of q('manage-trash').querySelectorAll('input[type=checkbox]'))if(!b.disabled)b.checked=true;q('rp-delete-selected').disabled=!rpSelected.size;});
     button('rp-delete-selected',()=>deleteRestorePoints([...rpSelected]));
     button('rp-delete-all',()=>deleteRestorePoints([],true));
@@ -626,7 +655,8 @@ export default {
       preview=value;const doc=value.document,proto=value.protocol||{};
       planRevision++;planCandidate=null;planApplied=null;q('plan-apply').disabled=true;q('plan-preview').replaceChildren();q('planning-brief').value='';q('brief-copy').disabled=true;q('brief-consent').checked=false;
       q('plan-json').value=value.model_plan?.state==='valid'?JSON.stringify(value.model_plan.plan,null,2):'';
-      q('plan-state').textContent=value.model_plan?.state==='invalid'?value.model_plan.error:value.model_plan?.state==='valid'?'Imported suggestions are available. Validate and explicitly Apply to setup.':'No suggestions applied.';
+      q('plan-paste').open=value.model_plan?.state==='valid';
+      q('plan-state').textContent=value.model_plan?.state==='invalid'?value.model_plan.error:value.model_plan?.state==='valid'?'Imported assignments are available below. Validate and Apply to setup, or choose an assignments JSON file above.':'No assignments loaded.';
       q('prepare').disabled=!doc;q('cart-tools').hidden=!doc;q('workflow-steps').open=doc.cartridges.length<=8;q('workflow-steps-title').textContent=`Workflow steps — ${doc.cartridges.length} · in order`;
       const declared=proto.declared_mode;
       const needsFiles=Object.values(proto.cartridges||{}).some(d=>d.handover?.length||d.inputs?.length||d.outputs?.length);

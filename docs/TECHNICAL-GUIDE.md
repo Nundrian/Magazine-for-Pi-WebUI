@@ -137,12 +137,14 @@ model/tool information. Building/copying it requires the review acknowledgement.
 Magazine makes no automatic external AI call. Sharing the brief is an operator
 action and may disclose task content.
 
-Pasted suggestions or `model-assignments.json` are validated as a whole against
+Pasted suggestions and assignment JSON files are validated as a whole against
 the workflow identity, exact cartridge order and live catalogue. Duplicate
 keys/IDs, unknown fields, unresolved models and oversized plans are refused.
 An invalid optional sidecar warns without making a valid workflow unusable.
-Validate and Apply are different actions; manual overrides remain possible
-before preparing a new run. A planner's rationale is advice, not measured proof
+**Load model assignments JSON** reads a local file, validates it, then automatically
+applies its model selections to setup. Pasted JSON and ZIP sidecars retain separate
+Validate and Apply actions. Both paths recheck the live catalogue before applying;
+manual overrides remain possible before preparing a new run. A planner's rationale is advice, not measured proof
 that the model will perform the task well.
 
 ## Preparation, Start and run states

@@ -29,23 +29,38 @@ or previews templates. **Set up** assigns models/tools and prepares a new run.
 **Ledger**, **Chats**, **Results** and **Manage** each open a single primary panel.
 Opening a panel or restoring a selection never starts work.
 
-## Optional GPT/Claude suggestions
+## Load model assignments JSON
 
-In **Set up**, expand **GPT/Claude suggestions**. Manual shared, independent and
-bulk assignment remain available without a plan.
+Load your workflow, then in **Set up → Model assignments (JSON)** choose your
+file using **Load model assignments JSON**. Magazine checks the workflow name,
+complete cartridge order and exact available model IDs, then automatically fills
+all model selections. Review the selections and choose **Prepare workflow** when
+ready. Loading assignments does not prepare or start a run. You can change any
+selection manually and export the resulting setup.
+
+Invalid files leave the model selections unchanged and show the reason. Files
+must be UTF-8 JSON up to 128 KiB; schema versions `1.0` and `1.1` are supported.
+Version `1.1` can also set reasoning levels. Selecting a models-only `1.0` file
+preserves the reasoning controls.
+
+### Optional GPT/Claude planning
+
+Expand **Create a plan with GPT/Claude (optional)** to build a planning brief.
+Manual shared, independent and bulk assignment remain available without a plan.
 
 1. Review the sensitivity notice and consent before building/copying the brief.
    The brief contains complete cartridge prompts, order, requirements, actual
    Pi model IDs and available tools. Edit or remove private content before Copy.
    Magazine makes no automatic external AI request.
 2. Ask your chosen planner for the JSON contract shown in the brief. Paste its
-   response, or import a workflow ZIP containing `model-assignments.json`.
-3. Choose Validate. Inspect every before/after assignment and rationale. Choose
-   **Apply suggestions** explicitly; validation alone changes no models. You may
+   response under **Paste or review assignments JSON**, load its JSON file using
+   the file picker above, or import a workflow ZIP containing `model-assignments.json`.
+3. For pasted JSON or a ZIP sidecar, choose **Validate assignments**. Inspect
+   the assignments and rationale, then choose **Apply assignments**. You may
    then change individual assignments manually.
 4. Choose **Prepare workflow**, review the saved run, then choose **Start**.
 
-The schema is `1.0`, with the exact `workflow_name`, ordered `cartridge_ids` and
+The schemas are `1.0` and `1.1`, with the exact `workflow_name`, ordered `cartridge_ids` and
 `cartridge_models`. Optional `default_model` covers omitted assignments; optional
 `rationale` maps known IDs to short strings. Duplicate keys/IDs, unknown fields,
 stale identity/order, unresolved models and JSON above 128 KiB are rejected as a

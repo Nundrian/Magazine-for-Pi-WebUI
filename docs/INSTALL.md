@@ -33,14 +33,16 @@ workflow import to install this software ZIP.
 
 ## Obtain the plugin from GitHub
 
-The repository's `main` branch contains the plugin source; no GitHub Release is required. The reviewed executable baseline is commit `83c36bf7456504fc32a34893d9feee06e1c5976e`. Clone the repository into a new staging directory, then select that commit for a reproducible pi.10.5 installation:
+The repository's `main` branch contains the plugin source, including the 29 November assignment-file client update; no GitHub Release is required. Clone it into a new staging directory and record the checked-out commit:
 
 ```powershell
 git clone https://github.com/Nundrian/Magazine-for-Pi-WebUI.git Magazine-Pi-source
 Set-Location -LiteralPath .\Magazine-Pi-source
-git checkout 83c36bf7456504fc32a34893d9feee06e1c5976e
+git log -1 --format=fuller
 Get-Content .\magazine-pi\manifest.json
-````
+```
+
+Commit `83c36bf7456504fc32a34893d9feee06e1c5976e` remains the reviewed pi.10.5 execution baseline. The later assignment-file update changes only the client and documentation. Checking out that historical commit omits the new file picker.
 
 Confirm version 0.1.0-pi.10.5. The folder to install is `magazine-pi`, not the repository root. Stage it at a path accessible to the existing Pi host and use the supported plugin installation/update lifecycle below. Do not clone over an installed plugin or private configuration. For an already functioning deployment, do not rebuild images, recreate containers, change mounts or modify other applications just to update Magazine. If packaging is preferred, build locally with `python scripts/build_release.py` from the repository root.
 
