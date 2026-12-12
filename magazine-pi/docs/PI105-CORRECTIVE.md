@@ -61,13 +61,14 @@ provide the committed result or replace the run's required file handover.
 
 ## Assignment format
 
-In **Set up → Model assignments (JSON)**, **Load model assignments JSON** checks
-a selected JSON file and automatically fills the model selections. Loading a file
-does not prepare or start a run. For pasted JSON or an imported ZIP sidecar, expand
-**Paste or review assignments JSON**, then use **Validate assignments** and
-**Apply assignments**.
-Edit the allocation independently before preparing and choose **Export setup
-assignments** to save what is currently shown.
+In **Set up → Model assignments**, **Upload assignments JSON** checks a selected
+JSON file and fills the model selections in one step (pi.10.7; see the
+[operator guide](UI8-OPERATOR-GUIDE.md#assign-models-from-a-json-file)). Choosing a
+file does not prepare or start a run. An imported ZIP sidecar is offered as **Use
+assignments from this workflow**. Pasted JSON is under **More options → Paste
+assignments JSON** with **Validate assignments** and **Apply assignments**.
+Edit the allocation independently before preparing and choose **More options →
+Export current setup as JSON** to save what is currently shown.
 
 | Field | Meaning |
 | --- | --- |

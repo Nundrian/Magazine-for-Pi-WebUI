@@ -6,12 +6,12 @@
 const API='/plugins-api/magazine-pi/rpc';
 const LAST_RUN='magazine-pi-run';
 const LAST_PROJECT='magazine-pi-project';
-const STATUS_TEXT={READY:'READY',QUEUED:'QUEUED',RUNNING:'RUNNING',STOP_REQUESTED:'STOP REQUESTED',STOPPED:'STOPPED',HALTED:'HALTED',COMPLETED:'COMPLETED',STATE_INVALID:'STATE DAMAGED'};
+const STATUS_TEXT={READY:'READY',QUEUED:'QUEUED',RUNNING:'RUNNING',PAUSE_REQUESTED:'PAUSE REQUESTED',PAUSED:'PAUSED',STOP_REQUESTED:'STOP REQUESTED',STOPPED:'STOPPED',HALTED:'HALTED',COMPLETED:'COMPLETED',STATE_INVALID:'STATE DAMAGED'};
 // Server records may be incomplete (older runs, damaged state): never assume a list exists.
 const list=v=>Array.isArray(v)?v:[];
 export const formatBytes=n=>{n=Number(n)||0;const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return `${i?n.toFixed(1):n} ${u[i]}`;};
 const store={get(k){try{return localStorage.getItem(k)||'';}catch{return '';}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch{}}};
-const isLive=r=>Boolean(r&&(r.active||['RUNNING','QUEUED','STOP_REQUESTED'].includes(r.display_status)));
+const isLive=r=>Boolean(r&&(r.active||['RUNNING','QUEUED','PAUSE_REQUESTED','STOP_REQUESTED'].includes(r.display_status)));
 
 export function chooseRun(runs, saved) {
   // rc1 order: the remembered run if it is running or queued; otherwise
@@ -46,7 +46,7 @@ export function duration(seconds, active) {
 /** Token counter figures for one run (or an aggregate). Exact reported counts only. */
 export function tokenCounter(t, status) {
   const n=k=>t&&t.available&&t[k]!=null?Number(t[k]).toLocaleString():'—';
-  const running=status==='RUNNING'||status==='STOP_REQUESTED';
+  const running=['RUNNING','PAUSE_REQUESTED','STOP_REQUESTED'].includes(status);
   let note;
   if(!t||!t.available) note=running?'Waiting for reported usage: Pi reports usage when each model reply ends.':
     (t&&t.attempts?`Token usage unavailable: ${t.attempts} attempt${t.attempts===1?'':'s'} reported no usage.`:'No tokens reported yet.');
@@ -155,7 +155,7 @@ const STYLE=`
 .mag .run-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mag .run-toolbar .run-actions{display:flex;align-items:center;flex-wrap:wrap}.mag .run-toolbar .run-actions button{margin-top:4px;margin-bottom:4px}.mag .run-toolbar>[data-id=current-chat]{margin-right:0}.mag .run-help{font-size:12px;margin:0}.mag .run-help summary{padding:2px 0}.mag .project-header .tok{display:block;min-width:230px;margin:0;padding:0}.mag .project-header .tok dl{display:flex;gap:18px}.mag .project-header .tok div{min-width:65px}.mag .project-header .tok dd{font-size:19px;color:var(--text)}.mag .project-header .tok dt{font-size:11px}.mag .project-header .tok p{max-width:280px;font-size:11px;margin:5px 0 0}.mag .project-header details[open]{max-height:140px;overflow:auto}
 .mag .badge{border-radius:14px;font-size:11px;font-weight:600;background:var(--bg-elev2);color:var(--text-dim);padding:2px 9px}.mag .badge.COMPLETED{color:var(--green)}.mag .badge.HALTED,.mag .badge.STOPPED,.mag .badge.STOP_REQUESTED{color:var(--red-text)}
 .mag .dash{border-color:var(--border-soft);border-radius:8px;max-height:55vh}.mag table{font-size:12.5px}.mag th,.mag td{padding:10px 9px;border-bottom-color:var(--border-soft)}.mag th{font-weight:600;color:var(--text)}.mag .dash thead th{background:var(--bg-elev)}.mag .dash tbody tr:nth-child(2n){background:var(--bg-elev2)}.mag .dash tr[aria-selected=true]{background:var(--accent-soft)}.mag .sub{font-size:11px;line-height:1.45;margin-top:3px}.mag .linkish{border:1px solid var(--border);border-radius:6px;padding:5px 7px;font-size:12px;min-height:30px;background:var(--bg-elev2);font-weight:600}.mag .tok.compact{margin:12px 0;background:var(--bg-elev2);padding:10px 13px}
-.mag .workflow-count{float:right}.mag .library-actions{margin:12px 0}.mag .import-box,.mag .tool-settings,.mag [data-id=plan-box]{border:1px solid var(--border-soft);border-radius:8px;padding:9px 12px;margin:16px 0}.mag .import-box summary,.mag .tool-settings>summary,.mag [data-id=plan-box]>summary{font-weight:600}.mag .allocation{margin:8px 0 16px;padding:10px 12px;border-radius:7px;background:var(--bg-elev2);color:var(--text-dim)}
+.mag .workflow-count{float:right}.mag .library-actions{margin:12px 0}.mag .import-box,.mag .tool-settings,.mag [data-id=plan-box]{border:1px solid var(--border-soft);border-radius:8px;padding:9px 12px;margin:16px 0}.mag .import-box summary,.mag .tool-settings>summary,.mag [data-id=plan-box]>summary{font-weight:600}.mag .allocation{margin:8px 0 16px;padding:10px 12px;border-radius:7px;background:var(--bg-elev2);color:var(--text-dim)}.mag .plan-upload-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;margin:8px 0 4px}.mag .plan-upload{font-weight:600}.mag .plan-upload input{display:block;margin-top:4px;font-weight:400}.mag .plan-state{margin:8px 0}.mag .plan-preview p{margin:2px 0}.mag .plan-state.ok{border-left:3px solid var(--green,var(--accent));padding-left:8px}.mag [data-id=plan-more]{margin-top:8px}
 .mag .cart{border:1px solid var(--border);border-radius:9px;background:var(--bg-elev2);margin:10px 0;padding:10px 12px}.mag .cart summary{display:grid;grid-template-columns:22px minmax(110px,.7fr) minmax(180px,1fr) minmax(0,1.7fr);gap:12px;align-items:center;color:var(--text);list-style:none}.mag .cart-title{font-weight:600;overflow-wrap:anywhere}.mag .cart-title .dim{font-weight:400;display:block;font-size:11px}.mag .cart .disclosure{display:inline-block;margin-right:5px;color:var(--accent)}.mag .cart[open] .disclosure{transform:rotate(90deg)}.mag .cart .cart-model-cell{display:block;margin:0;font-size:11px;color:var(--text-dim)}.mag .cart .cart-model-cell>select{display:block;width:100%;margin-top:4px;font-size:12px}.mag .shared-pick{display:block;font-size:12px;margin-top:5px;overflow-wrap:anywhere}.mag .cart select:not([hidden])+.shared-pick{display:none}.mag .prompt-preview{font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--text)}.mag .prepare-actions{border-top:1px solid var(--border-soft);padding-top:14px;margin-top:18px}.mag .prepare-actions small{display:block;margin-top:5px}.mag [data-id=tools]{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0}.mag [data-id=tools] label{display:block;margin:0;padding:10px;border:1px solid var(--border-soft);border-radius:7px;background:var(--bg-elev2);color:var(--text)}
 .mag .facts{gap:6px 14px;margin:12px 0}.mag .attempt{padding:10px 0}.mag .attempt>summary{color:var(--accent);font-weight:600}.mag .manage-row{padding:14px 0}.mag .chat-list{background:var(--code-bg)}.mag .chat-list button{background:var(--bg-elev)}.mag .chat-list button[aria-current=true]{background:var(--accent-soft)}.mag .chat-messages{background:var(--code-bg);padding:8px 16px}.mag .chat-message h3{color:var(--text-dim)}
 @media(max-width:800px){.mag{padding:16px}.mag .run-overview{grid-template-columns:1fr}.mag .project-header .tok{display:none}.mag .mobile-run-facts{display:block;font-size:12px;margin:3px 0!important}.mag .cart summary{grid-template-columns:22px minmax(100px,1fr) minmax(160px,1.4fr)}.mag .prompt-preview{grid-column:2/-1}.mag [role=tabpanel]{padding:16px}}
@@ -170,7 +170,7 @@ const HTML=`<style>${STYLE}</style><main class="mag">
 <section aria-labelledby="mag-dash"><h2 id="mag-dash">Magazine dashboard</h2>
  <div class="row"><label>Scheduling<select data-id="scheduler-mode"><option value="sequential">Sequential</option><option value="round_robin">Round Robin</option></select></label>
   <label>Find a project<input type="search" data-id="run-filter" placeholder="Name, ID or status"></label>
-  <label>Show<select data-id="status-filter"><option value="all">All projects</option><option value="live">Running or queued</option><option value="READY">Ready</option><option value="HALTED">Halted</option><option value="STOPPED">Stopped</option><option value="COMPLETED">Completed</option></select></label></div>
+  <label>Show<select data-id="status-filter"><option value="all">All projects</option><option value="live">Running or queued</option><option value="READY">Ready</option><option value="PAUSED">Paused</option><option value="HALTED">Halted</option><option value="STOPPED">Stopped</option><option value="COMPLETED">Completed</option></select></label></div>
  <p><small data-id="scheduler-note">One cartridge executes at a time. Sequential finishes a project before the next; Round Robin rotates after each committed cartridge. A mode change applies after the active cartridge and its recovery finish.</small></p>
 <div class="tok compact" data-id="dash-tokens" role="group" aria-labelledby="mag-dash-tok-h"><h3 id="mag-dash-tok-h">Reported tokens, all projects</h3><dl><div><dt>Input</dt><dd data-id="dash-tok-input">—</dd></div><div><dt>Output</dt><dd data-id="dash-tok-output">—</dd></div><div><dt>Total</dt><dd data-id="dash-tok-total">—</dd></div></dl><p class="dim" data-id="dash-tok-note"></p></div>
  <div class="dash"><table><caption class="sr-only" hidden>Saved and active Magazine projects</caption><thead><tr><th>Magazine</th><th>Status</th><th>Finished</th><th>Current cartridge</th><th>Model</th><th>Reported tokens</th><th>Queue</th></tr></thead><tbody data-id="dashboard"></tbody></table></div>
@@ -193,9 +193,9 @@ const HTML=`<style>${STYLE}</style><main class="mag">
 <section><h2>3. Selected project</h2>
  <div data-id="run-summary"><p class="dim">Select a Magazine above to view its saved progress.</p></div><div data-id="run-confirm"></div>
  <div class="tok" data-id="token-counter" role="group" aria-labelledby="mag-tok-h" hidden><h3 id="mag-tok-h">Reported tokens</h3><dl><div><dt>Input tokens</dt><dd data-id="tok-input">—</dd></div><div><dt>Output tokens</dt><dd data-id="tok-output">—</dd></div><div><dt>Total tokens</dt><dd data-id="tok-total">—</dd></div></dl><p class="dim" data-id="tok-cache"></p><p class="dim" data-id="tok-note" role="status"></p></div>
- <div><button class="primary" data-id="start" disabled>Start workflow</button><button class="stop" data-id="stop" disabled>Stop workflow</button><button data-id="reconcile" disabled>Reconcile interrupted run</button><button data-id="repair" disabled hidden>Repair state</button><button data-id="recover" disabled>Prepare recovery</button><button data-id="progress" disabled>Check progress</button><label class="inline" data-id="run-antiloop-box" hidden><input type="checkbox" data-id="run-antiloop"> Antiloop for this run</label></div>
+ <div><button class="primary" data-id="start" disabled>Start workflow</button><button data-id="pause" disabled>Pause after cartridge</button><button class="primary" data-id="continue" disabled>Continue workflow</button><button class="stop" data-id="stop" disabled>Stop workflow</button><button data-id="reconcile" disabled>Reconcile interrupted run</button><button data-id="repair" disabled hidden>Repair state</button><button data-id="recover" disabled>Prepare recovery</button><button data-id="progress" disabled>Check progress</button><label class="inline" data-id="run-antiloop-box" hidden><input type="checkbox" data-id="run-antiloop"> Antiloop for this run</label></div>
  <div><button data-id="export" disabled>Export Finished Work</button><button data-id="download" disabled>Download results ZIP</button><button data-id="download-jsonl" disabled>Download Run JSONL</button></div>
- <p><small>STOP is permanent for a run that has started and is not a pause; for a run still waiting for its first turn, Stop removes it from the queue and leaves it READY. A failed run can be recovered to READY and started again within the five-attempt ceiling. After a restart, retained queue entries never resume by themselves: choose Start (after Prepare recovery when the run is HALTED). COMPLETED confirms execution and verified saved results, not real-world correctness.</small></p>
+ <p><small>Pause finishes and commits the current cartridge, then leaves the next one READY. Continue checks permissions and starts from that checkpoint. STOP is permanent for a run that has started. After an interrupted restart, review and Prepare recovery if the run is HALTED before continuing. COMPLETED confirms execution and verified saved results, not real-world correctness.</small></p>
  <div class="row"><h2 class="shrink" style="margin:8px 0 0">Ledger</h2><label class="shrink">Filter<select data-id="ledger-filter"><option value="all">All cartridges</option><option value="done">Done</option><option value="running">Running</option><option value="failed">Failed</option><option value="halted">Halted</option><option value="stopped">Stopped</option><option value="interrupted">Interrupted</option><option value="pending">Pending</option></select></label></div>
  <div data-id="ledger"></div>
  <details data-id="activity-box"><summary>Activity</summary><ol class="feed" data-id="activity"></ol></details>
@@ -221,7 +221,7 @@ export default {
     let runId='',runs=[],projects=[],preview=null,cat={models:[],tools:[]},closed=false,polling=false,last=null,tick=0;
     let selection=0,dashRequest=0,fullLedger=null,projectLoadRequest=0,documentValidation=0;
     let panel='overview',ledgerId='',ledgerHandovers={},ledgerRequest=0;
-    let planCandidate=null,planApplied=null,planRevision=0,applyingPlan=false;
+    let planCandidate=null,planApplied=null,planRevision=0,planBusy=false,planOwner=-1,embeddedPlan=null,sidecarState=null;
     let chats=[],chatId=store.get('magazine-pi-chat'),chatOffset=0,chatGeneration=null,chatRequest=0,chatBusy=false,chatListBusy=false,chatMore=false;
     let deleteTarget=null, deletionPending=false, deletePreviewRevision=0;
     let headerObserver=null;
@@ -322,20 +322,22 @@ export default {
       const upload=q('zip').closest('.row'),jsonBox=q('json').closest('details');workflows.insertBefore(importBox,upload);importBox.append(upload,jsonBox);
       const manageWorkflows=make('button',{'data-id':'manage-workflows',text:'Manage / delete workflows'});workflows.append(make('div',{cls:'library-actions'},manageWorkflows));
       const modelOverview=make('p',{cls:'allocation','data-id':'allocation',text:'Load a workflow to review model assignments.'});
-      const plan=make('details',{'data-id':'plan-box',open:true},make('summary',{text:'Model assignments (JSON)'}));
-      const planContent=make('div');planContent.innerHTML=`<p>Load an assignments JSON file to automatically fill in the models for this workflow. Magazine checks every assignment before changing setup. Prepare and Start remain separate actions.</p>
-        <label>Load model assignments JSON<input type="file" data-id="plan-file" accept=".json,application/json" aria-describedby="mag-plan-file-help"></label>
-        <p class="dim" id="mag-plan-file-help">Load the matching workflow first, then choose a file such as model-assignments.json. Maximum size: 128 KiB.</p>
-        <details><summary>Create a plan with GPT/Claude (optional)</summary><p>Copy a brief to your chosen planner. Magazine makes no remote AI call.</p>
+      const plan=make('details',{'data-id':'plan-box',open:true},make('summary',{text:'Model assignments'}));
+      const planContent=make('div');planContent.innerHTML=`<div class="plan-upload-row"><label class="plan-upload">Upload assignments JSON<input type="file" data-id="plan-file" accept=".json,application/json" aria-describedby="mag-plan-file-help"></label>
+        <button data-id="plan-embedded" hidden>Use assignments from this workflow</button></div>
+        <p class="dim" id="mag-plan-file-help">Choosing a file checks it against this workflow and Pi's models, then fills in every cartridge's model. Nothing is prepared or started. Up to 128 KiB.</p>
+        <p class="plan-state" data-id="plan-state" role="status" aria-live="polite">Load a workflow, then upload its assignments file.</p>
+        <details data-id="plan-details" hidden><summary>Show each cartridge's model</summary><div class="plan-preview" data-id="plan-preview"></div></details>
+        <details data-id="plan-more"><summary>More options</summary>
+        <details data-id="plan-paste"><summary>Paste assignments JSON</summary>
+        <label>Model assignments (JSON)<textarea data-id="plan-json" spellcheck="false"></textarea></label>
+        <button data-id="plan-check">Validate assignments</button><button data-id="plan-apply" disabled>Apply assignments</button></details>
+        <p><button data-id="plan-export">Export current setup as JSON</button></p>
+        <details><summary>Create a plan with GPT/Claude</summary><p>Copy a brief to your chosen planner. Magazine makes no remote AI call.</p>
         <p class="dim">Review prompts for sensitive information before sharing them. Qwen3-Coder-30B-A3B is non-thinking; model-card claims do not establish local tool-call reliability.</p>
         <label><input type="checkbox" data-id="brief-consent"> I have reviewed the prompts and will remove sensitive information before sharing.</label>
         <button data-id="brief-build">Build planning brief</button><button data-id="brief-copy" disabled>Copy reviewed brief</button>
-        <label>Planning brief (review and edit before copying)<textarea data-id="planning-brief"></textarea></label></details>
-        <details data-id="plan-paste"><summary>Paste or review assignments JSON</summary>
-        <label>Model assignments (JSON)<textarea data-id="plan-json" spellcheck="false"></textarea></label>
-        <button data-id="plan-check">Validate assignments</button><button data-id="plan-apply" disabled>Apply assignments</button></details>
-        <button data-id="plan-export">Export setup assignments</button>
-        <p data-id="plan-state" role="status">No suggestions applied.</p><div class="plan-preview" data-id="plan-preview"></div>`;
+        <label>Planning brief (review and edit before copying)<textarea data-id="planning-brief"></textarea></label></details></details>`;
       plan.append(planContent);setup.insertBefore(q('preview-head'),setup.children[1]);setup.insertBefore(modelOverview,setup.children[2]);setup.insertBefore(plan,q('bulk'));
       const advanced=make('details',{cls:'tool-settings',open:true},make('summary',{text:'Tools and protection'}));
       const toolHelp=q('tools').previousElementSibling;advanced.append(toolHelp,q('tools'),q('antiloop').closest('.row'));setup.insertBefore(advanced,q('prepare'));
@@ -570,53 +572,130 @@ export default {
       const v=await call('planning_brief',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document)});q('planning-brief').value=v.warning+'\n\n'+v.brief;q('brief-copy').disabled=false;message('Planning brief ready. Review and edit sensitive content before copying.');});
     button('brief-copy',async()=>{if(!q('brief-consent').checked)throw new Error('Review the sensitive-content warning before copying');await navigator.clipboard.writeText(q('planning-brief').value);message('Planning brief copied. Review it before sharing.');});
     q('brief-consent').addEventListener('change',()=>{q('brief-copy').disabled=!q('brief-consent').checked||!q('planning-brief').value;});
-    function invalidatePlan(){planRevision++;planCandidate=null;q('plan-preview').replaceChildren();q('plan-apply').disabled=true;}
-    q('plan-json').addEventListener('input',()=>{invalidatePlan();q('plan-state').textContent=planApplied?'Assignments changed. Current setup still uses the applied assignments.':'Assignments changed. Validate before applying.';});
-    async function checkPlan(){planCandidate=null;q('plan-apply').disabled=true;q('plan-state').textContent='No validated assignments applied. Review any validation error above.';if(!preview)throw new Error('Load a workflow first');const revision=++planRevision;
-      let v;
-      try{v=await call('model_plan',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document),plan:q('plan-json').value});}
-      catch(error){if(revision===planRevision)throw error;return;}
-      if(closed||revision!==planRevision)return;
-      planCandidate=v.plan;q('plan-preview').replaceChildren(...v.plan.cartridge_ids.map(id=>make('p',{text:`${id}: ${v.plan.cartridge_models[id]}${v.plan.rationale[id]?' — '+v.plan.rationale[id]:''}`})));
-      q('plan-state').textContent='All assignments are valid in the current Pi catalogue. Review, then Apply.';q('plan-apply').disabled=applyingPlan;message('Assignments validated. Review them before Apply.');return true;}
-    button('plan-check',checkPlan);
-    async function applyPlan(){if(applyingPlan)return;if(!planCandidate||!preview)throw new Error('Validate assignments first');
-      const revision=planRevision;applyingPlan=true;q('plan-apply').disabled=true;q('plan-file').disabled=true;
-      let v;try{v=await call('model_plan',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document),plan:planCandidate});}
-      catch(error){if(revision===planRevision)throw error;return;}
-      finally{applyingPlan=false;q('plan-apply').disabled=!planCandidate;q('plan-file').disabled=false;}
-      if(closed||revision!==planRevision)return;
-      const selects=[...q('cartridges').querySelectorAll('select[data-cartridge]')];if(selects.some(s=>!v.plan.cartridge_models[s.dataset.cartridge]))throw new Error('Workflow changed; reload assignments');
-      const changes=selects.map(s=>`${s.dataset.cartridge}: ${(q('individual').checked&&s.value)||q('shared-model').value||'Unassigned'} → ${v.plan.cartridge_models[s.dataset.cartridge]}${v.plan.rationale[s.dataset.cartridge]?' — '+v.plan.rationale[s.dataset.cartridge]:''}`);
-      q('individual').checked=true;q('shared-model').value='';q('bulk').hidden=false;q('bulk-apply').disabled=false;for(const s of selects){s.hidden=false;s.value=v.plan.cartridge_models[s.dataset.cartridge];}
-      if(v.plan.schema_version==='1.1'){
-        setThinking(q('workflow-thinking'),v.plan.default_thinking_level??'inherit');
-        for(const input of q('cartridges').querySelectorAll('select[data-thinking]'))
-          setThinking(input,v.plan.cartridge_thinking_levels?.[input.dataset.thinking]??'');
+    // ----------------------------------------------------- model assignments
+    // One server validation (the existing model_plan contract) checks the whole
+    // file; the selectors then change all together or not at all. Prepare
+    // validates the applied plan again against the live catalogue.
+    function planStatus(text,kind=''){const n=q('plan-state');n.textContent=text;n.classList.toggle('msg',kind==='error');n.classList.toggle('error',kind==='error');n.classList.toggle('ok',kind==='ok');}
+    function invalidatePlan(){planRevision++;planCandidate=null;q('plan-apply').disabled=true;}
+    function setPlanBusy(busy,owner){if(!busy&&owner!==planOwner)return;planBusy=busy;if(busy)planOwner=owner;for(const id of ['plan-file','plan-embedded','plan-check'])q(id).disabled=busy;}
+    function clearPlanDetails(){q('plan-preview').replaceChildren();q('plan-details').hidden=true;q('plan-details').open=false;}
+    function resetPlan(value=null){
+      invalidatePlan();planApplied=null;clearPlanDetails();q('plan-json').value='';q('plan-paste').open=false;
+      sidecarState=value?.model_plan?.state||null;embeddedPlan=sidecarState==='valid'?value.model_plan.plan:null;q('plan-embedded').hidden=!embeddedPlan;
+      if(!value)return planStatus('Load a workflow, then upload its assignments file.');
+      if(value.model_plan?.state==='invalid')return planStatus('This workflow includes model-assignments.json, but it cannot be used: '+String(value.model_plan.error).replace(/^Assignments were not applied: /,'')+'. Upload a corrected file, or choose models below.','error');
+      planStatus(embeddedPlan?`This workflow includes assignments for its ${embeddedPlan.cartridge_ids.length} cartridges. Choose Use assignments from this workflow, or upload a file.`:'No assignments loaded. Upload an assignments JSON file, or choose models below.');
+    }
+    // A sidecar judged while Pi's model list was incomplete (e.g. Ollama not yet
+    // running) is checked again when the list changes, unless assignments are in use.
+    async function recheckSidecar(){
+      const id=preview?.project_id,revision=planRevision;if(!id)return;
+      let value;try{value=await call('preview',{project_id:id});}catch{return;}
+      if(closed||!value.valid||preview?.project_id!==id||revision!==planRevision||planApplied||planBusy||planCandidate)return;
+      resetPlan(value);
+    }
+    function planSummary(p){
+      const counts=new Map();for(const id of p.cartridge_ids)counts.set(p.cartridge_models[id],(counts.get(p.cartridge_models[id])||0)+1);
+      const sorted=[...counts].sort((a,b)=>b[1]-a[1]);
+      return sorted.length===1?'all use '+sorted[0][0]:sorted.length+' models: '+sorted.map(([m,n])=>`${m} (${n})`).join(', ');
+    }
+    function showPlanDetails(p,before){
+      q('plan-preview').replaceChildren(...p.cartridge_ids.map((id,i)=>make('p',{text:`${i+1} · ${id}: ${p.cartridge_models[id]}`+
+        (before&&before[id]!==p.cartridge_models[id]?` (was ${before[id]||'unassigned'})`:'')+(p.rationale?.[id]?' — '+p.rationale[id]:'')})));
+      q('plan-details').hidden=false;
+    }
+    async function validatePlan(plan,revision){
+      if(!preview)throw new Error('Load the matching workflow first, then choose the assignments file again.');
+      let v;try{v=await call('model_plan',{project_id:preview.project_id||'',magazine:JSON.stringify(preview.document),plan});}
+      catch(error){if(!closed&&revision===planRevision)throw error;return null;}
+      return closed||revision!==planRevision?null:v.plan;
+    }
+    const someIds=list=>list.slice(0,5).join(', ')+(list.length>5?` and ${list.length-5} more`:'');
+    async function applyValidated(p,revision){
+      const ids=preview.document.cartridges.map(c=>c.id);
+      const selects=[...q('cartridges').querySelectorAll('select[data-cartridge]')];
+      if(selects.length!==ids.length||selects.some((s,i)=>s.dataset.cartridge!==ids[i])||ids.some(id=>!p.cartridge_models[id]))
+        throw new Error('The workflow on screen changed. Choose the file again.');
+      const missing=()=>[...new Set(ids.map(id=>p.cartridge_models[id]))].filter(m=>!cat.models.some(x=>x.id===m));
+      if(missing().length){
+        // Pi accepted these exact IDs but this page's list is older: refresh it once. Never substitute.
+        const models=await call('catalogue');if(closed||revision!==planRevision)return false;
+        applyCatalogue({...models,tools:models.tools.length?models.tools:cat.tools});
+        if(missing().length)throw new Error(`Pi accepted the file, but this page's model list does not include ${someIds(missing())}. Refresh Magazine and choose the file again.`);
       }
-      planApplied=v.plan;planCandidate=null;q('plan-apply').disabled=true;q('workflow-steps').open=true;q('plan-state').textContent='Applied to setup only. You may override models manually; Prepare and Start are still separate actions.';q('plan-preview').replaceChildren(...changes.map(text=>make('p',{text})));allocation();message('Assignments applied to setup. Review the selections, then Prepare.');return true;}
-    button('plan-apply',applyPlan);
-    q('plan-file').addEventListener('change',attempt(async()=>{
-      const input=q('plan-file'),file=input.files?.[0];input.value='';if(!file)return;
-      invalidatePlan();const revision=planRevision;
+      const individual=q('individual').checked,shared=q('shared-model').value;
+      const before=Object.fromEntries(selects.map(s=>[s.dataset.cartridge,(individual&&s.value)||shared||'']));
+      const thinking=[...q('cartridges').querySelectorAll('select[data-thinking]')];
+      const saved={bulk:q('bulk').hidden,bulkApply:q('bulk-apply').disabled,workflowThinking:q('workflow-thinking').value,
+        selects:selects.map(s=>[s,s.value,s.hidden]),thinking:thinking.map(t=>[t,t.value])};
       try{
-        if(!preview)throw new Error('Load the matching workflow first, then choose the assignments JSON file again.');
-        if(file.size>128*1024)throw new Error('Model assignments file exceeds 128 KiB.');
-        q('plan-state').textContent='Reading '+file.name+'…';
-        const raw=await file.text();
-        if(closed||revision!==planRevision)return;
-        q('plan-json').value=raw.replace(/^\uFEFF/,'');
-      }catch(error){if(closed||revision!==planRevision)return;q('plan-state').textContent='Assignments were not loaded: '+error.message;throw error;}
-      // Validation and Apply both recheck the live catalogue and workflow identity.
-      // Their revision guards also discard late replies after edits or a workflow change.
-      const fileRevision=planRevision+1;
-      try{
-        if(await checkPlan()&&await applyPlan()){
-          q('plan-state').textContent=`Loaded ${file.name}. Applied ${planApplied.cartridge_ids.length} model assignments to setup. Review the selections, then Prepare.`;
-          message(q('plan-state').textContent);
+        q('individual').checked=true;q('shared-model').value='';q('bulk').hidden=false;q('bulk-apply').disabled=false;
+        for(const s of selects){s.hidden=false;s.value=p.cartridge_models[s.dataset.cartridge];}
+        const wrong=selects.filter(s=>s.value!==p.cartridge_models[s.dataset.cartridge]).map(s=>s.dataset.cartridge);
+        if(wrong.length)throw new Error('Could not select the assigned model for '+someIds(wrong)+'.');
+        if(p.schema_version==='1.1'){
+          setThinking(q('workflow-thinking'),p.default_thinking_level??'inherit');
+          for(const t of thinking)setThinking(t,p.cartridge_thinking_levels?.[t.dataset.thinking]??'');
         }
-      }catch(error){if(closed||fileRevision!==planRevision)return;q('plan-state').textContent='Assignments were not loaded: '+error.message;throw error;}
+      }catch(error){
+        q('individual').checked=individual;q('shared-model').value=shared;q('bulk').hidden=saved.bulk;q('bulk-apply').disabled=saved.bulkApply;
+        q('workflow-thinking').value=saved.workflowThinking;for(const [s,value,hidden] of saved.selects){s.value=value;s.hidden=hidden;}
+        for(const [t,value] of saved.thinking)t.value=value;allocation();throw error;
+      }
+      planApplied=p;planCandidate=null;q('plan-apply').disabled=true;showPlanDetails(p,before);allocation();return true;
+    }
+    function reportApplied(p,source){
+      const n=p.cartridge_ids.length;
+      planStatus(`${n} of ${n} models assigned from ${source} — ${planSummary(p)}. Change any cartridge below if you wish, then Prepare workflow.`,'ok');
+      message(`${n} of ${n} models assigned. Nothing was prepared or started.`);
+    }
+    async function usePlan(source,getPlan){
+      invalidatePlan();const revision=planRevision;setPlanBusy(true,revision);
+      try{
+        if(!preview)throw new Error('Load the matching workflow first, then choose the assignments file again.');
+        planStatus(`Checking ${source}…`);
+        const plan=await getPlan();if(closed||revision!==planRevision)return;
+        if(typeof plan==='string')q('plan-json').value=plan;
+        const checked=await validatePlan(plan,revision);if(!checked)return;
+        if(!await applyValidated(checked,revision))return;
+        reportApplied(checked,source);
+      }catch(error){
+        if(closed||revision!==planRevision)return;
+        planStatus('Nothing was changed. '+error.message,'error');message('Assignments not applied: '+error.message,true);
+      }finally{setPlanBusy(false,revision);}
+    }
+    async function readPlanFile(file){
+      if(file.size>128*1024)throw new Error(`${file.name} is ${Math.ceil(file.size/1024)} KiB; assignments files are limited to 128 KiB.`);
+      let raw;
+      try{raw=typeof file.arrayBuffer==='function'?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):await file.text();}
+      catch(error){throw new Error(error?.name==='TypeError'?`${file.name} is not UTF-8 text.`:`${file.name} could not be read: ${error?.message||error}`);}
+      return raw.replace(/^﻿/,'');
+    }
+    q('plan-file').addEventListener('change',attempt(async()=>{
+      const input=q('plan-file'),file=input.files?.[0];input.value='';if(!file)return;  // same file can be chosen again
+      await usePlan(file.name,()=>readPlanFile(file));
     }));
+    button('plan-embedded',()=>usePlan("this workflow's model-assignments.json",()=>embeddedPlan));
+    q('plan-json').addEventListener('input',()=>{invalidatePlan();planStatus(planApplied?'Pasted text changed. Setup still uses the assignments applied earlier.':'Validate the pasted assignments before applying them.');});
+    async function checkPlan(){
+      invalidatePlan();const revision=planRevision;clearPlanDetails();
+      if(!preview)throw new Error('Load a workflow first');
+      planStatus('Checking pasted assignments…');
+      let p;try{p=await validatePlan(q('plan-json').value,revision);}
+      catch(error){planStatus('Nothing was changed. '+error.message,'error');throw error;}
+      if(!p)return false;
+      planCandidate=p;showPlanDetails(p,null);q('plan-details').open=true;q('plan-apply').disabled=false;
+      planStatus(`All ${p.cartridge_ids.length} assignments are valid — ${planSummary(p)}. Choose Apply assignments to use them.`);
+      message('Assignments validated. Review them, then Apply.');return true;
+    }
+    button('plan-check',checkPlan);
+    button('plan-apply',async()=>{
+      if(!planCandidate||!preview)throw new Error('Validate assignments first');
+      const p=planCandidate,revision=planRevision;
+      try{if(await applyValidated(p,revision))reportApplied(p,'pasted JSON');}
+      catch(error){planStatus('Nothing was changed. '+error.message,'error');throw error;}
+    });
     button('rp-select-all',()=>{for(const p of restorePoints)if(p.can_delete)rpSelected.add(p.trash_id);for(const b of q('manage-trash').querySelectorAll('input[type=checkbox]'))if(!b.disabled)b.checked=true;q('rp-delete-selected').disabled=!rpSelected.size;});
     button('rp-delete-selected',()=>deleteRestorePoints([...rpSelected]));
     button('rp-delete-all',()=>deleteRestorePoints([],true));
@@ -626,10 +705,12 @@ export default {
       let result;try{result=await call(kind==='run'?'delete_run':'delete_template',{...(kind==='run'?{run_id:id}:{project_id:id}),confirmation:id});}
       catch(error){q('delete-confirm').disabled=false;throw error;}
       finally{deletionPending=false;q('delete-cancel').disabled=false;}
-      q('delete-dialog').hidden=true;deleteTarget=null;if(kind==='run'&&runId===id)await selectRun('');if(kind==='template'&&preview?.project_id===id){preview=null;planRevision++;q('preview-head').replaceChildren();q('cartridges').replaceChildren();q('prepare').disabled=true;}
+      q('delete-dialog').hidden=true;deleteTarget=null;if(kind==='run'&&runId===id)await selectRun('');if(kind==='template'&&preview?.project_id===id){preview=null;resetPlan();q('preview-head').replaceChildren();q('cartridges').replaceChildren();q('prepare').disabled=true;}
       await refresh();await renderManage();message(result.message);});
-    function configurationChanged(){
-      if(applyingPlan){planRevision++;planCandidate=null;}
+    function configurationChanged(event){
+      if(event?.target?.matches?.('input[data-select]'))return;  // ticking a cartridge for bulk edits changes no assignment
+      // A manual change while a file is being checked wins: the file is not applied over it.
+      if(planBusy){invalidatePlan();setPlanBusy(false,planOwner);planStatus('The assignments file was not applied because setup changed while it was being checked. Choose the file again to apply it.','error');}
       allocation();
     }
     for(const id of ['shared-model','workflow-thinking','individual','cartridges'])
@@ -653,10 +734,7 @@ export default {
     }
     function showPreview(value){
       preview=value;const doc=value.document,proto=value.protocol||{};
-      planRevision++;planCandidate=null;planApplied=null;q('plan-apply').disabled=true;q('plan-preview').replaceChildren();q('planning-brief').value='';q('brief-copy').disabled=true;q('brief-consent').checked=false;
-      q('plan-json').value=value.model_plan?.state==='valid'?JSON.stringify(value.model_plan.plan,null,2):'';
-      q('plan-paste').open=value.model_plan?.state==='valid';
-      q('plan-state').textContent=value.model_plan?.state==='invalid'?value.model_plan.error:value.model_plan?.state==='valid'?'Imported assignments are available below. Validate and Apply to setup, or choose an assignments JSON file above.':'No assignments loaded.';
+      resetPlan(value);q('planning-brief').value='';q('brief-copy').disabled=true;q('brief-consent').checked=false;
       q('prepare').disabled=!doc;q('cart-tools').hidden=!doc;q('workflow-steps').open=doc.cartridges.length<=8;q('workflow-steps-title').textContent=`Workflow steps — ${doc.cartridges.length} · in order`;
       const declared=proto.declared_mode;
       const needsFiles=Object.values(proto.cartridges||{}).some(d=>d.handover?.length||d.inputs?.length||d.outputs?.length);
@@ -807,7 +885,9 @@ export default {
       const lines=[`Run reference: ${r.run_id} · Prepared: ${r.created_at||'unavailable'}`,tokenLine(r.tokens)+(r.tokens?.source==='retained_sessions_without_ledger'?' (legacy run: derived from retained sessions; per-cartridge association not recorded)':''),
         `Protocol: ${proto.legacy?'pi.5 legacy (single attempt per Start)':proto.handover_mode} · Antiloop: ${proto.antiloop?'On':'Off'}${proto.antiloop_frozen?' (frozen)':''} · Tools: ${r.tool_ids?.join(', ')||'none'}`,
         'Models: '+Object.entries(r.cartridge_models||{}).map(([id,m])=>`${id}: ${m}`).join('; ')];
-      if(qd.queued)lines.push(qd.recovery_required?`Retained queue position #${qd.position} from before a restart: choose Start${r.status==='HALTED'?' after Prepare recovery':''} to resume it.`:`Queued at position #${qd.position}${qd.next?' (next)':''}; nothing executes until it receives its turn.`);
+      if(qd.paused)lines.push(`Paused at verified checkpoint after ${done} cartridge(s). Continue starts the next cartridge after admission checks.`);
+      else if(qd.pause_requested)lines.push('Pause requested; the current cartridge will finish and commit first.');
+      else if(qd.queued)lines.push(qd.recovery_required?`Retained queue position #${qd.position} from before a restart: choose Start${r.status==='HALTED'?' after Prepare recovery':''} to resume it.`:`Queued at position #${qd.position}${qd.next?' (next)':''}; nothing executes until it receives its turn.`);
       if(qd.note)lines.push(qd.note);
       if(r.control)lines.push(`STOP: ${r.control.termination_status||r.control.error} · cancellation ${r.control.cancellation_status||'unknown'}`);
       if(r.execution?.halt_reason)lines.push('Halt reason: '+r.execution.halt_reason);
@@ -838,9 +918,12 @@ export default {
       const stopped=status==='STOPPED'||Boolean(r.control);
       q('repair').hidden=!damaged;q('repair').disabled=!(damaged&&r.repair?.available);q('repair').title=r.repair?.detail||'';
       const waitingFirst=qd.queued&&(!qd.entered_core||qd.recovery_required)&&['READY','HALTED'].includes(r.status);
-      q('start').disabled=r.status!=='READY'||stopped||(qd.queued&&!qd.recovery_required)||Boolean(r.execution&&!r.execution.halted&&!r.execution.owner_alive);
+      q('start').disabled=r.status!=='READY'||stopped||qd.paused||(qd.queued&&!qd.recovery_required)||Boolean(r.execution&&!r.execution.halted&&!r.execution.owner_alive);
+      q('pause').disabled=stopped||qd.pause_requested||qd.paused||!(['READY','RUNNING'].includes(r.status)&&(r.active||qd.queued||qd.holder));
+      q('continue').disabled=stopped||!qd.paused||r.status!=='READY'||r.active;
       // Stop never depends on readable state: a damaged or active run can always be stopped.
-      q('stop').disabled=!(damaged||r.active||waitingFirst||(['READY','RUNNING'].includes(r.status)&&r.execution&&r.control?.termination_status!=='CONFIRMED'));
+      q('stop').disabled=Boolean(qd.paused&&qd.entered_core)||!(damaged||r.active||waitingFirst||(['READY','RUNNING'].includes(r.status)&&r.execution&&r.control?.termination_status!=='CONFIRMED'));
+      q('stop').title=qd.paused&&qd.entered_core?'Continue this paused run before using Stop.':'';
       q('stop').textContent=waitingFirst?'Remove from queue':'Stop workflow';
       q('recover').disabled=damaged||stopped||!(r.status==='HALTED'||(r.status==='READY'&&r.execution&&!r.execution.owner_alive));
       q('recover').title=stopped?'A STOPPED run is not resumable; prepare a new run instead.':'';
@@ -885,7 +968,7 @@ export default {
       cat=models;
       if(changed){fillModels(q('shared-model'));fillModels(q('bulk-model'));
         for(const s of q('cartridges').querySelectorAll('select[data-cartridge]'))fillModels(s,'Use workflow model');
-        allocation();}
+        allocation();if(sidecarState==='invalid'&&!planApplied&&!planBusy&&!planCandidate)recheckSidecar();}
       if(toolsChanged){const chosen=new Set([...q('tools').querySelectorAll('input:checked')].map(i=>i.value));q('tools').replaceChildren();
         for(const tool of cat.tools){const input=make('input',{type:'checkbox',value:tool.id,checked:chosen.has(tool.id)});q('tools').append(make('label',{cls:'inline',title:tool.description||''},input,document.createTextNode(' '+tool.name)));}}
       q('catalogue-status').textContent=cat.ollama?(cat.ollama.warnings?.length?cat.ollama.warnings.join(' '):
@@ -910,7 +993,7 @@ export default {
     q('scheduler-mode').addEventListener('change',attempt(async()=>{const mode=q('scheduler-mode').value;q('scheduler-mode').disabled=true;
       try{await call('set_scheduler',{mode});message(`Scheduling set to ${mode==='round_robin'?'Round Robin':'Sequential'}; it applies at the next committed cartridge boundary.`);}
       finally{q('scheduler-mode').disabled=false;await loadRuns();}}));
-    q('projects').addEventListener('change',()=>{projectLoadRequest++;documentValidation++;preview=null;planCandidate=null;planApplied=null;planRevision++;q('prepare').disabled=true;q('load-workflow').disabled=!q('projects').value;q('preview-head').replaceChildren();q('cartridges').replaceChildren();q('cart-tools').hidden=true;q('plan-apply').disabled=true;allocation();message('Choose Load your workflow to review the selected workflow before preparing it.');});
+    q('projects').addEventListener('change',()=>{projectLoadRequest++;documentValidation++;preview=null;resetPlan();q('prepare').disabled=true;q('load-workflow').disabled=!q('projects').value;q('preview-head').replaceChildren();q('cartridges').replaceChildren();q('cart-tools').hidden=true;q('plan-apply').disabled=true;allocation();message('Choose Load your workflow to review the selected workflow before preparing it.');});
     button('load-workflow',async()=>{const id=q('projects').value;if(!id)throw new Error('Choose a workflow first');await loadProject(id);if(preview?.project_id===id)await showPanel('setup');});
     button('manage-workflows',()=>showPanel('manage'));
     q('previous-runs').addEventListener('change',()=>{q('view-previous').disabled=!q('previous-runs').value;});
@@ -989,8 +1072,8 @@ export default {
       }
     };
     button('export',()=>exportFinished());
-    for(const action of ['start','stop','recover','reconcile'])button(action,async()=>{const result=await call(action,{run_id:runId});await loadRuns();await progress(false);
-      message(result.message||({start:result.status==='queued'?`Queued at position #${result.queue_position}.`:'Workflow started.',stop:'Stop request processed.',recover:'Recovery prepared. Choose Start to execute.',reconcile:'Interrupted run reconciled. Nothing was started.'}[action]));});
+    for(const action of ['start','pause','continue','stop','recover','reconcile'])button(action,async()=>{const result=await call(action,{run_id:runId});await loadRuns();await progress(false);
+      message(result.message||({start:result.status==='queued'?`Queued at position #${result.queue_position}.`:'Workflow started.',pause:'Pause requested.',continue:'Workflow continued.',stop:'Stop request processed.',recover:'Recovery prepared. Choose Start to execute.',reconcile:'Interrupted run reconciled. Nothing was started.'}[action]));});
     button('repair',async()=>{const plan=await call('repair_preview',{run_id:runId});
       const lines=[plan.message,'Problem: '+plan.problem,...list(plan.decisions).map(d=>`${d.cartridge_id}: ${d.accepted?'accepted':'not accepted'} — ${d.reason}`),
         ...(list(plan.implicated_attempts).length?['Attempts rejected: '+plan.implicated_attempts.map(a=>`${a.cartridge_id} attempt ${a.attempt_number}`).join(', ')]:[]),

@@ -1,4 +1,11 @@
-# Magazine for Pi WebUI — 0.1.0-pi.10.6
+# Magazine for Pi WebUI — 0.1.0-pi.10.8
+
+Cartridges can now find more of Pi's tools and connected services. The owner
+chooses which ones they may use. Pause lets the current cartridge finish safely;
+Continue starts the next one. See [setting up tools](docs/HARNESS-CAPABILITIES.md)
+and [Pause and Continue](docs/PAUSE-CONTINUE.md). Page Picker remains unavailable
+inside Magazine; the [technical guide](docs/TECHNICAL-GUIDE.md#harness-capabilities-and-page-picker)
+explains why.
 
 Inline workflow manifests now support up to 1 MiB within the existing 4 MiB
 expanded-workflow budget. See [import limits](docs/IMPORT-LIMITS.md).

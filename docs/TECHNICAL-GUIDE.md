@@ -1,7 +1,7 @@
 # How Magazine executes, checks and retains work
 
-This guide describes the repository's **0.1.0-pi.8-ui.4** implementation,
-including the 24 November 2026 guarded restart-recovery repair. It explains the
+This guide describes the repository's **0.1.0-pi.10.8** implementation,
+including the 12 December 2026 harness-capability and Pause/Continue update. It explains the
 mechanisms and their limits. It does not turn historical tests into guarantees
 about every provider, model, filesystem or future Pi version.
 
@@ -13,6 +13,8 @@ For a shorter introduction, return to the [front page](../README.md).
 - [The execution model](#the-execution-model)
 - [Workflow import and validation](#workflow-import-and-validation)
 - [Models and tools](#models-and-tools)
+- [Harness capabilities and Page Picker](#harness-capabilities-and-page-picker)
+- [Pause and Continue](#pause-and-continue)
 - [Preparation, Start and run states](#preparation-start-and-run-states)
 - [Committed results and handovers](#committed-results-and-handovers)
 - [Retries and recovery](#retries-and-recovery)
@@ -141,11 +143,68 @@ Pasted suggestions and assignment JSON files are validated as a whole against
 the workflow identity, exact cartridge order and live catalogue. Duplicate
 keys/IDs, unknown fields, unresolved models and oversized plans are refused.
 An invalid optional sidecar warns without making a valid workflow unusable.
-**Load model assignments JSON** reads a local file, validates it, then automatically
-applies its model selections to setup. Pasted JSON and ZIP sidecars retain separate
-Validate and Apply actions. Both paths recheck the live catalogue before applying;
+**Upload assignments JSON** reads a local file, validates it once with `model_plan`,
+then applies every model selection together or none of them; rejections name the
+cartridges and models involved. **Use assignments from this workflow** does the same for
+a valid ZIP sidecar, only on request. Pasted JSON keeps separate Validate and Apply
+actions. Prepare validates the applied plan again against the live catalogue;
 manual overrides remain possible before preparing a new run. A planner's rationale is advice, not measured proof
 that the model will perform the task well.
+
+## Harness capabilities and Page Picker
+
+Magazine's Pi SDK worker previously set `noExtensions`, `noSkills`,
+`noPromptTemplates` and `noContextFiles`, supplied only explicit
+`additionalExtensionPaths`, and used an exact tool allowlist. Those defaults
+made fresh worker sessions predictable and kept unreviewed extension code out
+of the worker. They also prevented cartridges from inheriting ordinary Pi
+WebUI capabilities. The new catalogue reports discovered tools and installed
+extension names separately from the owner-authorised selection list.
+
+`workerExtensionPaths`, `workerSkillPaths` and `workerPromptTemplatePaths`
+pass reviewed paths to Pi's resource loader. Only those extension paths execute
+inside the existing Landlock worker boundary. An installed extension can be
+noticed without being loaded; the owner adds its path and registered tool name
+before a cartridge may execute it. The private configuration uses this path
+mechanism for the installed web search extension. The worker still creates a
+fresh saved session per cartridge and checks the delivered prompt.
+
+For MCP, `workerMcpServers` names entries in Pi's global `mcp.json`. Magazine
+copies only the authorised entries into the worker's private agent directory,
+forces deferred tool exposure, and loads Pi's supported MCP and `tool_search`
+extension factories. A cartridge receives those MCP entries only when it
+selects `tool_search`. The 3D Resource Kit and Unreal Connector remain on the
+existing host broker: it holds their credentials outside the worker and checks
+declared service, operation and project permissions. Generic MCP access to
+those brokered services is refused.
+
+The installed Page Picker is a browser extension bound to a normal Pi WebUI
+client conversation through the host's page-request channel. Magazine starts
+an independent Pi SDK session and the available plugin API does not expose a
+supported binding to that browser client or its Page Picker channel. A local
+extension path alone therefore cannot make Page Picker work inside a cartridge.
+It needs a supported host session bridge that preserves page choice and owner
+approval. No direct or unrestricted browser bridge was added in pi.10.8.
+
+## Pause and Continue
+
+Pause is recorded in `scheduler-v1.json`. For an active run, the current
+cartridge completes through its usual result, verification, ledger and
+checkpoint path. The core reaches the existing inter-cartridge `READY` state
+with `current=None`. Before it begins the next cartridge, the pause boundary
+retires the exact execution claim with reason
+`operator-paused-between-cartridges`; admission accepts that retired reason
+only on a later explicit Continue. The scheduler retains the paused entry,
+marks it as requiring Start, and releases its slot for other Magazines.
+
+Continue uses the normal Start admission checks for models, tools,
+dependencies, checkpoints, filesystem scope and ownership. It clears the
+pause flag and admits the next cartridge as a new execution attempt and Pi
+session. The journal retains the paused position across a plugin reload and
+never dispatches it unattended. An unexpected interruption while a cartridge
+is active remains HALTED and uses the existing manual recovery path. STOP
+continues to mean cancellation; a fully paused started run has no active
+worker to cancel and must be continued before STOP is available.
 
 ## Preparation, Start and run states
 

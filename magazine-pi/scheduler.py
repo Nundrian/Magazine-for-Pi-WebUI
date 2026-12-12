@@ -67,7 +67,9 @@ class Scheduler:
                             or not OWNER.fullmatch(str(entry.get("owner", ""))):
                         raise ValueError("Invalid queue identity")
                     if entry["run_id"] in seen or type(entry.get("from_index")) is not int or entry["from_index"] < 0 \
-                            or type(entry.get("prepared")) is not bool:
+                            or type(entry.get("prepared")) is not bool \
+                            or type(entry.get("pause_requested", False)) is not bool \
+                            or type(entry.get("paused", False)) is not bool:
                         raise ValueError("Invalid queue checkpoint")
                     seen.add(entry["run_id"])
                     # Nothing from a previous process generation runs unattended.
@@ -111,7 +113,7 @@ class Scheduler:
         return next((n for n, e in enumerate(self.queue, 1) if e["run_id"] == rid), None)
 
     def eligible(self, entry):
-        if entry.get("needs_start"):
+        if entry.get("needs_start") or entry.get("paused"):
             return False
         return (not entry["prepared"]) or entry["run_id"] in self.waiters
 
@@ -126,6 +128,8 @@ class Scheduler:
                 "next": bool(nxt and nxt["run_id"] == rid),
                 "recovery_required": bool(entry and entry.get("needs_start")),
                 "entered_core": bool(entry and entry["prepared"]),
+                "pause_requested": bool(entry and entry.get("pause_requested")),
+                "paused": bool(entry and entry.get("paused")),
                 "next_index": entry["from_index"] if entry else None,
                 "note": self.notes.get(rid)}
 
@@ -148,11 +152,33 @@ class Scheduler:
         if entry is not None:
             # A retained entry keeps its place; the run re-enters the core afresh.
             entry.pop("needs_start", None)
-            entry.update(prepared=False, from_index=from_index)
+            entry.update(prepared=False, from_index=from_index, paused=False, pause_requested=False)
         else:
             self.queue.append({"run_id": rid, "owner": owner, "from_index": from_index, "prepared": False})
         self.notes.pop(rid, None)
         self._persist()
+
+    def request_pause(self, rid):
+        """Durably request a safe-boundary pause; queued first turns pause now."""
+        entry = self.entry(rid)
+        if entry is None:
+            raise SchedulerError("This run is not active or queued")
+        entry["pause_requested"] = True
+        if entry is not self.current and (not entry["prepared"] or entry.get("needs_start")):
+            entry["paused"] = True
+            entry["needs_start"] = True
+        self._persist()
+        return bool(entry.get("paused"))
+
+    def mark_paused(self, rid):
+        """Called only after the core committed READY and retired its claim."""
+        entry = self.entry(rid)
+        if entry is None or not entry.get("pause_requested"):
+            return False
+        entry["paused"] = True
+        entry["needs_start"] = True
+        self._persist()
+        return True
 
     def dequeue(self, rid):
         """Remove a run that has not entered the core (or is retained)."""
@@ -252,6 +278,8 @@ class Scheduler:
         if self.closing:
             return  # keep retained entries for the next process generation
         if self.current and self.current["run_id"] == rid:
+            if self.current.get("paused"):
+                self.queue.append(self.current)
             self.current = None
         self.waiters.pop(rid, None)
         self.queue = [e for e in self.queue if e["run_id"] != rid or e.get("needs_start")]
@@ -275,7 +303,8 @@ class Scheduler:
 
 
 def _clean(entry):
-    return {k: entry[k] for k in ("run_id", "owner", "from_index", "prepared") if k in entry}
+    return {k: entry[k] for k in ("run_id", "owner", "from_index", "prepared",
+                                   "pause_requested", "paused") if k in entry}
 
 
 def _unique(pairs):

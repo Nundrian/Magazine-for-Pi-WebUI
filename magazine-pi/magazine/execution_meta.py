@@ -46,6 +46,7 @@ __all__ = [
     "HALT_REASON_PRE_START_ABORTED",
     "HALT_REASON_TASK_CANCELLED_BETWEEN_CARTRIDGES",
     "HALT_REASON_TASK_FAILED_BETWEEN_CARTRIDGES",
+    "HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES",
     "ExecutionMetadata",
     "utc_now_iso",
     "validate_execution_metadata",
@@ -86,6 +87,7 @@ HALT_REASON_TASK_FAILED_BETWEEN_CARTRIDGES = "task-failed-between-cartridges"
 HALT_REASON_TASK_CANCELLED_BETWEEN_CARTRIDGES = (
     "task-cancelled-between-cartridges"
 )
+HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES = "operator-paused-between-cartridges"
 
 #: Halt reason recorded when the runner's ``POST /start`` interception positively
 #: proves the owning runtime is extinct and auto-halts the run on its behalf

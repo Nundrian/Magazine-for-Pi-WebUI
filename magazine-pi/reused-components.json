@@ -7,7 +7,7 @@
     "durability.py": "f179bab7b0ebe0061028e662cf2bf8dd21893443e7fddc76eb1aa5337c8a9c32",
     "entrypoint.py": "973197af7c26a253b07b1ff128b851c577dec2a963f82b5712dc79e568a3d696",
     "execute.py": "a046b6f75faca63ee6f5c2de99acbaaed8959503f52e5acf3a3ded9f4811acd8",
-    "execution_meta.py": "c64da1a2df226b00c0bf8cf1f59fe8c229821eaacabd9a69d429e6785d2623ed",
+    "execution_meta.py": "fbc67806396327e35df7c9beaec6c7f46366c7d6b530c07678b37d8c1b2413bb",
     "orchestration.py": "1ac5dfb5da24da10f7b2cc30f9e7262468a57593e7ffd6180b6031b2ff703d32",
     "package.py": "aceb8886ae23de420432803900f34100a482501a2dd9317886b5ca7dd49c5f41",
     "paths.py": "22da47b3757b8843313e6ee299d1b05e4294699e8144598380fc5a3406be752c",
@@ -18,10 +18,10 @@
     "routing.py": "0653568badaedc9141a773b79d32fa218f9afd9340492dddfca2d79e27ecf16c",
     "runtime_dispatch.py": "b6ce34cd09d424d804947308fba0f128201ea985d6a3ce8e791ce10bd2570ab6",
     "runtime_identity.py": "d2611d2cfff129c453e10aa4fdae45a781f9525d39a4870e6879e87eb0d9a8be",
-    "run_action.py": "7068b21538464bc80d0d78b0518f7a7a6e9e9fa19847423eb43cb806175092dd",
+    "run_action.py": "98d3b03eb1ac7311b693ae9db7a1dae7c3efe41febeb322bd5a19e257a0cf88f",
     "run_control.py": "7df6361dff9743590c1987f6b3027f45e56cae59aec3006d69f425becf608493",
     "run_lock.py": "3c3c693953f0f031be37e3df735dbd8058d5de0827ddf8def6166eacea65a648",
-    "run_loop.py": "e7ce02b6e7feb4fab95c52ab9f307458d4655145916ce27fd4ad7538cc6abde1",
+    "run_loop.py": "c60a2855e603cf6720965c9394652a07c3a7b70b467bcc7bc3a2a61d99006558",
     "run_preparation.py": "a6f61158dd09eb12126c2bc2a0702f9d88437d420942d585b9f41d9aae32161a",
     "run_transition.py": "e5c27cf753c53ec4c8d76b0c243fd03c0ebc6b330c1213c47fc7104724715ed3",
     "schema.py": "45b407ab575780ead6cbf363f58f3a9dd66a9d41569702ff3e0256cd65caee59",
@@ -483,6 +483,18 @@
     "recovery_action.py": {
       "previous_sha256": "36d1832fd63057609f957a8509a76d1920f525f14953e24d1ce7cbffcfe8f3b3",
       "reason": "Retry fenced lost-owner HALTED persistence and settle pending STOP without inventing cancellation"
+    },
+    "execution_meta.py": {
+      "reason": "Pause at a committed cartridge boundary and re-admit only on explicit Continue",
+      "previous_sha256": "c64da1a2df226b00c0bf8cf1f59fe8c229821eaacabd9a69d429e6785d2623ed"
+    },
+    "run_action.py": {
+      "reason": "Pause at a committed cartridge boundary and re-admit only on explicit Continue",
+      "previous_sha256": "7068b21538464bc80d0d78b0518f7a7a6e9e9fa19847423eb43cb806175092dd"
+    },
+    "run_loop.py": {
+      "reason": "Pause at a committed cartridge boundary and re-admit only on explicit Continue",
+      "previous_sha256": "e7ce02b6e7feb4fab95c52ab9f307458d4655145916ce27fd4ad7538cc6abde1"
     }
   }
 }
