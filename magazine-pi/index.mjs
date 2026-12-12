@@ -117,6 +117,8 @@ export default {
       // limit is respected. Nothing is assumed when it is not configured.
       ...(Number.isInteger(local.timeoutSeconds) && local.timeoutSeconds>0 ? {timeoutSeconds:local.timeoutSeconds} : {}),
       extensionPaths:local.workerExtensionPaths || [],
+      skillPaths:local.workerSkillPaths || [],promptTemplatePaths:local.workerPromptTemplatePaths || [],
+      workerMcpServers:local.workerMcpServers || [],
       allowedTools:local.allowedTools || [],
       // Kernel-enforced worker confinement (Linux Landlock). "required" refuses
       // to start a worker that cannot be confined; "off" is an explicit opt-out.

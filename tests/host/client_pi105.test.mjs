@@ -47,13 +47,15 @@ test('late validates and applies cannot replace current setup', {skip:!dir}, asy
     assert.equal(q('plan-apply').disabled,false);
     pending[0]({plan:{...plan,cartridge_models:{a:'stale',b:'stale'}}});await settle();
     assert.doesNotMatch(q('plan-preview').textContent,/stale/);
-    q('plan-apply').click();
+    // Editing after validation withdraws the validated result: Apply cannot use it.
     type('third');
-    pending[2]({plan});await settle();
     assert.equal(q('plan-apply').disabled,true);
     assert.equal(q('workflow-thinking').value,'inherit');
+    // A validation still pending when the text changes is discarded too.
+    q('plan-check').click();type('fourth');pending[2]({plan});await settle();
+    assert.equal(q('plan-apply').disabled,true);
     q('plan-check').click();pending[3]({plan});await settle();
-    q('plan-apply').click();pending[4]({plan});await settle();
+    q('plan-apply').click();await settle();
     assert.equal(q('workflow-thinking').value,'high');
     assert.equal(document.querySelector('[data-thinking="b"]').value,'inherit');
     assert.equal(document.querySelector('[data-thinking="a"]').value,'');

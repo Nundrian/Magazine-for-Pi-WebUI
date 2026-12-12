@@ -39,7 +39,7 @@ import pi_dispatch as PiDispatchModule
 import restore_points as rp
 import sandbox
 
-VERSION = '0.1.0-pi.10.6'
+VERSION = '0.1.0-pi.10.8'
 CORE = {'ok': True}
 for key, module in {'ar':'async_runner','state':'state','ss':'state_store',
     'doc':'document','rp':'run_preparation','ra':'run_action','rl':'run_lock',
@@ -144,6 +144,19 @@ class Service:
     async def catalogue(self):
         async with self.catalogue_lock:
             value = await PiDispatch(self.config, self.root / 'catalogue').catalogue()
+            value['discovered_tools'] = value['tools']
+            directory = Path(self.config['agentDir']) / 'extensions'
+            value['installed_extensions'] = sorted(p.name for p in directory.iterdir()
+                if not p.is_symlink() and (p.is_file() or p.is_dir())) if directory.is_dir() else []
+            mcp_file = Path(self.config['agentDir']) / 'mcp.json'
+            try:
+                mcp = json.loads(mcp_file.read_text(encoding='utf-8-sig')) if mcp_file.is_file() and not mcp_file.is_symlink() else {}
+                names = mcp.get('mcpServers', {})
+                value['mcp_servers'] = [{'name': name, 'authorised': name in self.config.get('workerMcpServers', [])}
+                    for name in sorted(names)] if isinstance(names, dict) else []
+            except (OSError, ValueError):
+                value['mcp_servers'] = []
+            value['configured_extensions'] = self.config.get('extensionPaths', [])
             value['tools'] = [tool for tool in value['tools'] if tool['id'] in self.config['allowedTools']]
             return value
 
@@ -355,6 +368,27 @@ class Service:
             return self.ledger_view(owner, rid)
         if action == 'start':
             return await self.start(owner, rid, payload)
+        if action == 'pause':
+            require(payload.get('status') in ('READY', 'RUNNING'), 409,
+                    'Only an active or queued run can be paused')
+            require(not (isinstance(payload.get('control'), dict) and payload['control'].get('request') == 'STOP'),
+                    409, 'A stopped run cannot be paused')
+            queued_entry = self.scheduler.entry(rid)
+            require(self.has_task(owner, rid) or
+                    (queued_entry is not None and queued_entry is not self.scheduler.current), 409,
+                    'This run is not active or queued')
+            try:
+                paused = self.scheduler.request_pause(rid)
+            except sch.SchedulerError as error:
+                raise ApiError(error.code, str(error)) from error
+            return {'run_id': rid, 'status': 'paused' if paused else 'pause_requested',
+                    'message': 'Paused before its first turn.' if paused else
+                    'Pause requested; the current cartridge will finish and commit first.'}
+        if action == 'continue':
+            require(payload.get('status') == 'READY' and not self.has_task(owner, rid), 409,
+                    'Continue requires a fully paused READY run')
+            require(self.scheduler.describe(rid)['paused'], 409, 'This run is not paused')
+            return await self.start(owner, rid, payload, resume_paused=True)
         if action == 'reconcile':
             return self.reconcile_interrupted(owner, rid)
         if action == 'repair_preview':
@@ -369,6 +403,9 @@ class Service:
             except integrity.IntegrityError as error:
                 raise ApiError(409, str(error)) from error
         if action == 'stop':
+            queue = self.scheduler.describe(rid)
+            require(not (queue['paused'] and queue['entered_core']), 409,
+                    'A paused run has no active worker to Stop; Continue it before using Stop')
             if payload.get('status') == 'error':
                 # The controller state cannot be read. Stopping must not depend
                 # on it: cancel execution first, then report recovery-required.
@@ -376,7 +413,6 @@ class Service:
             if payload.get('status') == 'RUNNING' and not (payload.get('execution') or {}).get('owner_alive') \
                     and not self.has_task(owner, rid):
                 return self.reconcile_interrupted(owner, rid)
-            queue = self.scheduler.describe(rid)
             if queue['queued'] and (not queue['entered_core'] or queue['recovery_required']) \
                     and payload.get('status') in ('READY', 'HALTED'):
                 # Never entered the core in this generation: leave the run as it is.
@@ -638,6 +674,10 @@ class Service:
         status = payload.get('status')
         if rid is not None:
             queue = self.scheduler.describe(rid)
+            if status == 'READY' and queue['paused']:
+                return 'PAUSED'
+            if status in ('READY', 'RUNNING') and queue['pause_requested']:
+                return 'PAUSE_REQUESTED'
             if queue['queued'] and not queue['recovery_required'] and status in ('READY', 'RUNNING') \
                     and not (isinstance(payload.get('control'), dict) and payload['control'].get('request') == 'STOP'):
                 return 'QUEUED'
@@ -993,7 +1033,10 @@ class Service:
         except cpt.CheckpointError as exc:
             raise ApiError(409, f'Checkpoint preflight failed: {exc}') from None
 
-    async def start(self, owner, rid, payload):
+    async def start(self, owner, rid, payload, *, resume_paused=False):
+        paused = self.scheduler.describe(rid)['paused']
+        require(not paused or resume_paused, 409, 'Use Continue for a paused run')
+        require(not resume_paused or paused, 409, 'This run is not paused')
         if payload.get('status') == 'RUNNING' and not (payload.get('execution') or {}).get('owner_alive'):
             self.reconcile_interrupted(owner, rid, retire_schedule=False)
             raise ApiError(409, 'Interrupted run reconciled to HALTED; review it and Prepare recovery before Start')

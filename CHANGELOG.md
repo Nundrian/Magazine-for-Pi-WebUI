@@ -1,5 +1,23 @@
 # Changelog — Magazine for Pi WebUI
 
+## 0.1.0-pi.10.8 — 12 December 2026
+
+- Cartridges can now find more of Pi's installed tools and connected services. The owner still chooses which ones each run may use. Live checks confirmed Exa web search and page reading, and a call to the 3D Resource Kit.
+- Added **Pause after cartridge** and **Continue workflow**. Pause waits for the current cartridge to finish and saves its result. Continue starts with the next cartridge. A paused run stays paused after a plugin reload.
+- In the installed Pi WebUI, an operation outside the run's permissions was denied, a normal two-cartridge workflow completed, and a paused workflow continued to completion with two saved chats.
+- Page Picker still cannot retrieve a browser page from a Magazine cartridge. Skills and reusable prompts can be configured, but none were installed for a live test. The [technical guide](docs/TECHNICAL-GUIDE.md#harness-capabilities-and-page-picker) explains these limits and the execution boundaries.
+
+## 0.1.0-pi.10.7 — 29 November 2026
+
+- **Set up → Model assignments → Upload assignments JSON** is the whole step: one `model_plan` validation, then every model selection changes together, with a short result such as “150 of 150 models assigned from … — 3 models: … (96), … (30), … (24)”. The per-cartridge list (showing previous values) is collapsed under **Show each cartridge's model**.
+- A rejected file changes nothing and leaves earlier manual choices exactly as they were. Server messages now name what needs attention: both workflow names; missing, extra or duplicate cartridge IDs or the first out-of-order step; each unavailable model with its cartridge count and IDs, plus close catalogue matches as hints. Magazine never substitutes a model.
+- A ZIP whose `model-assignments.json` is valid offers **Use assignments from this workflow**, applied only on request with the same check; an invalid one is explained and offers no button. If it was rejected only because Pi's model list was incomplete when the workflow was loaded (for example, Ollama not yet running), it is checked again automatically when the list changes, unless assignments are already in use.
+- Robustness: non-UTF-8 files and read errors are reported by name; the upload is disabled while a file is checked; a manual setup change, edited JSON or a workflow change during the check cancels the file; a model Pi accepted but the page's list lacks triggers one catalogue refresh and otherwise changes nothing; selecting the same file again works.
+- Paste (with separate Validate and Apply), export and the GPT/Claude planning brief moved under **More options**. Apply of pasted JSON uses the validated result; Prepare still revalidates against the live catalogue.
+- No execution, state-format, import-limit or compatibility change. The 128 KiB assignments limit is unchanged.
+- Live acceptance in the operator's Pi WebUI (SDK 1.5.2, 23 Ollama models): the operator's 150-cartridge file gave 150 of 150 (96/30/24) in 1.6 s with one validation request; a copy with an unavailable model changed nothing and named c510 and c511; no prepare or start. A separate two-cartridge throwaway workflow assigned by file to Ornith 1.5 9B prepared and completed (`MAGAZINE_FIRST_OK`, `323`; one attempt each; 510 tokens; no tools).
+- Validation: JavaScript checks (14 assignment-file DOM checks, including the operator's 150-cartridge file) and Python checks (13 new assignment-file checks, including import and full validation of the operator's 150-cartridge pair with each model removed in turn) passed with no prepare, start or inference. A real headless Chrome drove the operator steps against the real service with a stand-in catalogue. The operator's live Pi WebUI was not exercised (see TODO).
+
 ## 0.1.0-pi.10.6 — 29 November 2026
 
 - Raise the `magazine.yaml` limit from 64 KiB to 1 MiB for workflows with inline cartridge prompts. Import, listing, preview and protocol snapshots share the new boundary.

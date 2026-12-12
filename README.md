@@ -26,7 +26,7 @@ results and token figures shown are illustrations, not a live-model benchmark.*
 
 1. Open **Plugins → Magazine** in Pi WebUI.
 2. Import a workflow ZIP, or load a valid JSON workflow.
-3. Read the steps. Choose models manually, or use **Set up → Model assignments (JSON) → Load model assignments JSON** to fill them from a file. Select only the tools the work needs.
+3. Read the steps. Choose models manually, or choose **Set up → Model assignments → Upload assignments JSON** to fill them all from a file in one step. Select only the tools the work needs.
 4. Choose **Prepare workflow**. This saves a **READY** run; nothing executes yet.
 5. Review it, then choose **Start workflow**.
 6. Read the results, inspect the chats and download the records you need.
@@ -74,30 +74,39 @@ Review the deliverables and use real task-specific tests.
 
 **[Technical guide: execution, checks, handovers and safeguards →](docs/TECHNICAL-GUIDE.md)**
 
-## What's new in 0.1.0-pi.10.6
+## What's new in 0.1.0-pi.10.8
+
+- **More tools for cartridges:** Magazine can now find Pi tools, installed extensions, and connected services. The owner chooses which ones a cartridge may use. Live checks confirmed Exa web search, page reading, and the 3D Resource Kit. Skills and reusable prompts can also be added. [How to set them up](docs/HARNESS-CAPABILITIES.md).
+- **Pause and Continue:** Pause lets the current cartridge finish safely, then waits before starting the next one. Continue picks up from that point, including after a plugin reload. [How Pause works](docs/PAUSE-CONTINUE.md).
+- **Still unavailable:** Page Picker works in ordinary Pi browser chats, but Magazine cannot yet connect to that browser page. [Technical explanation](docs/TECHNICAL-GUIDE.md#harness-capabilities-and-page-picker).
+
+Retained from 0.1.0-pi.10.7:
+
+- **One-step model assignment:** choose **Upload assignments JSON** and every cartridge's model is checked and filled in at once (“150 of 150 models assigned”). A rejected file changes nothing and names the exact cartridges and models to fix; models are never substituted. A ZIP that includes `model-assignments.json` offers **Use assignments from this workflow**. Paste, export and the planning brief moved under **More options**. See the [assignment guide](docs/UI8-OPERATOR-GUIDE.md#assign-models-from-a-json-file).
+
+Retained from 0.1.0-pi.10.6:
 
 - **Larger inline workflows:** `magazine.yaml` can now be up to 1 MiB. The overall expanded-content cap stays at 4 MiB, and oversized-file errors identify the file and its limit. See [workflow import limits](docs/IMPORT-LIMITS.md).
 
 The following pi.10.5 improvements are retained:
 
-- **29 November client update:** load an assignments JSON file to check and automatically fill every model selection. Schema 1.0 and 1.1 files are supported. Prepare and Start remain separate. See the [assignment-file guide](docs/UI8-OPERATOR-GUIDE.md#load-model-assignments-json).
 - **Model and reasoning controls:** automatic Ollama chat-model discovery, individual and bulk assignment, workflow and cartridge reasoning overrides, explicit inheritance of Pi settings, and reusable setup assignments.
 - **Execution and recovery:** sequential or round-robin scheduling, guarded duplicate execution, explicit recovery without starting inference, and persistent results, chats and handovers.
 - **Interface fixes:** stale allocation responses cannot overwrite newer choices; Manage refreshes completed run status and deletion controls without disturbing focus or confirmations.
 - **Runtime fixes:** truncated SDK responses are correctly classified, native compaction events reach the ledger, and reported compaction tokens are counted once. Missing usage remains unknown rather than being reported as zero.
 - **Safe file management:** workspace-local recoverable trash works across Windows-backed workspaces and Linux-managed state. Existing checkpoint and non-overwriting Finished Work export repairs are retained.
 
-## Development status — 29 November 2026
+## Development status — 12 December 2026
 
-Current source: **0.1.0-pi.10.6**, adding a bounded import-limit correction to the reviewed pi.10.5 runtime. The new import tests preserve the original 150-cartridge ZIP and verify its prompts and assignments without starting work. See [the full changelog](CHANGELOG.md), [import limits](docs/IMPORT-LIMITS.md) and [pi.10.5 runtime notes](docs/PI105-CORRECTIVE.md).
+Current source: **0.1.0-pi.10.8**. In the installed Pi WebUI, Magazine searched and read a web page with Exa, reached the 3D Resource Kit, rejected a tool call outside its permissions, completed a standard two-cartridge workflow, and paused and continued another workflow. Page Picker remains unavailable inside Magazine. See [the full changelog](CHANGELOG.md).
 
-The final isolated acceptance on 27 November 2026 passed 1,066 Linux regression tests (one legacy skip), 21 JavaScript/native-host tests and Firefox interface tests. Three real-model workflows committed all 28 cartridges (8/8, 8/8 and 12/12) using Qwen and Ornith 9B models. Tests covered sequential and round-robin scheduling, restart/recovery, native compaction, model/reasoning selection and deletion/restoration. A maximum of one upstream inference request was observed during the round-robin runs. Earlier failed attempts and partial usage were retained, not counted as successful attempts. The legacy pi.5 upgrade test requires its historical archive and SDK 1.0.2. Other host/SDK pairs, private external integrations and full project acceptance were not re-certified. Production installation is a separate step.
+The final isolated acceptance on 27 November 2026 passed 1,066 Linux regression tests (one legacy skip), 21 JavaScript/native-host tests and Firefox interface tests. Three real-model workflows committed all 28 cartridges (8/8, 8/8 and 12/12) using Qwen and Ornith 9B models. Tests covered sequential and round-robin scheduling, restart/recovery, native compaction, model/reasoning selection and deletion/restoration. A maximum of one upstream inference request was observed during the round-robin runs. Earlier failed attempts and partial usage were retained, not counted as successful attempts. The legacy pi.5 upgrade test requires its historical archive and SDK 1.0.2. Other host/SDK pairs, private external integrations and full project acceptance were not re-certified. These are historical results; the current version's live checks are listed above.
 
 **[Development roadmap and outstanding work](TODO.md)**.
 
 ## Install and compatibility
 
-Current source version: **0.1.0-pi.10.6**: kernel-enforced worker isolation,
+Current source version: **0.1.0-pi.10.8**: kernel-enforced worker isolation,
 controller-integrity checks, dependable Stop and state repair, restore-point
 management, automatic Ollama model discovery and guarded interrupted-run
 reconciliation. See the [changelog](CHANGELOG.md). The tested Docker Desktop deployment uses

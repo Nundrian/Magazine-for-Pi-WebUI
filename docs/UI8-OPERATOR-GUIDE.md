@@ -29,23 +29,46 @@ or previews templates. **Set up** assigns models/tools and prepares a new run.
 **Ledger**, **Chats**, **Results** and **Manage** each open a single primary panel.
 Opening a panel or restoring a selection never starts work.
 
-## Load model assignments JSON
+## Assign models from a JSON file
 
-Load your workflow, then in **Set up → Model assignments (JSON)** choose your
-file using **Load model assignments JSON**. Magazine checks the workflow name,
-complete cartridge order and exact available model IDs, then automatically fills
-all model selections. Review the selections and choose **Prepare workflow** when
-ready. Loading assignments does not prepare or start a run. You can change any
-selection manually and export the resulting setup.
+1. Load your workflow (importing a ZIP opens **Set up** automatically).
+2. In **Set up → Model assignments**, choose **Upload assignments JSON** and pick
+   the file. Choosing the file is the whole step: Magazine checks it once against
+   the loaded workflow and Pi's live model list, then fills in every cartridge's
+   model. The result reads, for example, *150 of 150 models assigned from
+   model-assignments.json — 3 models: … (96), … (30), … (24)*.
+3. Optionally change any cartridge's model below, or open **Show each cartridge's
+   model** to inspect the full list (changed cartridges show what they were before).
+4. Choose **Prepare workflow**, review the saved run, then **Start workflow**.
 
-Invalid files leave the model selections unchanged and show the reason. Files
-must be UTF-8 JSON up to 128 KiB; schema versions `1.0` and `1.1` are supported.
-Version `1.1` can also set reasoning levels. Selecting a models-only `1.0` file
-preserves the reasoning controls.
+Choosing a file never prepares or starts a run and never contacts a model.
+
+If the workflow ZIP already contains `model-assignments.json`, Set up says so and
+offers **Use assignments from this workflow**. It applies those assignments the same
+way, after the same check, only when you choose it.
+
+**When a file cannot be used**, nothing is changed: every model selection you had
+stays as it was, and the message says exactly what needs attention, for example:
+
+- a different workflow: the names of both workflows;
+- incomplete or reordered cartridges: how many each side lists, the missing or
+  extra cartridge IDs, or the first step where the order differs;
+- a model Pi does not have: the exact model ID and the cartridges that use it
+  (*“ollama/example-coder:13b” is not in Pi's model list (used by 2 cartridge(s): c010,
+  c011)*). Close matches Pi does have are named as hints; Magazine never
+  substitutes a model.
+
+Fix the file (or install/enable the model in Pi) and choose the same file again.
+If you change a model selection while a file is still being checked, your change
+wins and the file is not applied.
+
+Files must be UTF-8 JSON up to 128 KiB; schema versions `1.0` and `1.1` are
+supported. Version `1.1` can also set reasoning levels; a models-only `1.0` file
+leaves the reasoning controls as they are.
 
 ### Optional GPT/Claude planning
 
-Expand **Create a plan with GPT/Claude (optional)** to build a planning brief.
+Under **More options**, expand **Create a plan with GPT/Claude** to build a planning brief.
 Manual shared, independent and bulk assignment remain available without a plan.
 
 1. Review the sensitivity notice and consent before building/copying the brief.
@@ -53,11 +76,12 @@ Manual shared, independent and bulk assignment remain available without a plan.
    Pi model IDs and available tools. Edit or remove private content before Copy.
    Magazine makes no automatic external AI request.
 2. Ask your chosen planner for the JSON contract shown in the brief. Paste its
-   response under **Paste or review assignments JSON**, load its JSON file using
-   the file picker above, or import a workflow ZIP containing `model-assignments.json`.
-3. For pasted JSON or a ZIP sidecar, choose **Validate assignments**. Inspect
-   the assignments and rationale, then choose **Apply assignments**. You may
-   then change individual assignments manually.
+   response under **More options → Paste assignments JSON**, upload its JSON file,
+   or import a workflow ZIP containing `model-assignments.json`.
+3. For pasted JSON, choose **Validate assignments**, inspect the assignments and
+   rationale, then choose **Apply assignments**. You may then change individual
+   assignments manually. **More options → Export current setup as JSON** saves
+   what is currently shown.
 4. Choose **Prepare workflow**, review the saved run, then choose **Start**.
 
 The schemas are `1.0` and `1.1`, with the exact `workflow_name`, ordered `cartridge_ids` and
@@ -67,7 +91,7 @@ stale identity/order, unresolved models and JSON above 128 KiB are rejected as a
 whole. Model strings must exactly match Pi's live catalogue, including provider
 prefixes. An Ollama tag absent from Pi is unavailable, with no substitution.
 An invalid optional sidecar warns but does not invalidate an otherwise valid
-workflow import. Sidecar validation and explicit Apply are separate operations.
+workflow import; a valid sidecar is applied only when you choose it.
 The final mapping and manual overrides are stored only in the newly prepared run.
 
 The brief distinguishes model-card claims from local measured reliability. It

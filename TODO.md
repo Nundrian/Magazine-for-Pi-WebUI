@@ -2,15 +2,17 @@
 
 Updated 29 November 2026.
 
-## Current baseline — pi.10.6
+## Current baseline — pi.10.7
 
-Public source: **0.1.0-pi.10.6**, adding the bounded inline-manifest import correction to the reviewed pi.10.5 runtime. See [CHANGELOG.md](CHANGELOG.md), [import limits](docs/IMPORT-LIMITS.md) and [runtime corrective notes](docs/PI105-CORRECTIVE.md).
+Public source: **0.1.0-pi.10.7**: one-step model assignment from a JSON file, on top of the pi.10.6 bounded inline-manifest import correction and the reviewed pi.10.5 runtime. See [CHANGELOG.md](CHANGELOG.md), [import limits](docs/IMPORT-LIMITS.md) and [runtime corrective notes](docs/PI105-CORRECTIVE.md).
 
 The final isolated acceptance on 27 November 2026 passed 1,066 Linux regression tests (one legacy skip), 21 JavaScript/native-host tests and Firefox interface tests. Three real-model workflows committed all 28 cartridges (8/8, 8/8 and 12/12) using Qwen and Ornith 9B models. Tests covered sequential and round-robin scheduling, restart/recovery, native compaction, model/reasoning selection and deletion/restoration. A maximum of one upstream inference request was observed during the round-robin runs. Earlier failed attempts and partial usage were retained, not counted as successful attempts. The legacy pi.5 upgrade test requires its historical archive and SDK 1.0.2. Other host/SDK pairs, private external integrations and full project acceptance were not re-certified. Production installation is a separate step.
 
 - [x] Publish reviewed pi.10.5 source without rewriting repository history.
 - [x] Add direct assignments JSON loading with automatic validation and model selection; retain separate Prepare and Start actions (29 November client update).
 - [x] Raise inline manifests to 1 MiB within unchanged overall archive budgets; verify the original 150-cartridge ZIP without starting work (pi.10.6).
+- [x] Make choosing an assignments file the whole model-assignment step, with precise atomic rejections and an on-request option for a ZIP's own assignments (pi.10.7).
+- [ ] Confirm pi.10.7 in the operator's running Pi WebUI with the 150-cartridge pair (requires backend restart and a signed-in browser).
 - [x] Correct truncated response classification, Manage polling, native compaction event forwarding and compaction token accounting.
 - [x] Complete the three isolated real-model acceptance workflows and Firefox checks.
 - [ ] Authorised upgrade of the existing installation; verify preserved state, configuration, catalogue and integrations, with rollback available.

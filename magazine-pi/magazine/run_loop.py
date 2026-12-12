@@ -61,6 +61,9 @@ async def run_all_cartridges(
         )
         if stopped is not None:
             return MultiCartridgeResult(final_state=stopped)
+        pause_boundary = getattr(dispatch, "pause_boundary", None)
+        if pause_boundary is not None and pause_boundary():
+            return MultiCartridgeResult(final_state=result.state)
         run_action.persist_begin_next_cartridge(
             state_path, lock_path, owner_id, writer_attempt, writer_identity
         )

@@ -24,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from magazine.durability import atomic_write
 import sandbox
+import host_tools
 
 SANDBOX_FAILED = b'MAGAZINE_SANDBOX_FAILED '
 # Workers receive an allow-listed environment: never Pi's own configuration or
@@ -204,23 +205,62 @@ class PiDispatch:
 
     def _prepare_scratch(self, request):
         """Private per-worker folder with copies of the model configuration."""
+        # Validate owner MCP authority before making a scratch copy. A refusal
+        # must not leave copied model credentials in a failed worker directory.
+        configured_names = self.config.get('workerMcpServers') or []
+        if (not isinstance(configured_names, list) or
+                not all(isinstance(n, str) and n for n in configured_names) or
+                len(configured_names) != len(set(configured_names))):
+            raise SandboxUnavailable('workerMcpServers must list unique server names')
+        names = configured_names if request.get('action') == 'catalogue' or 'tool_search' in request.get('tools', []) else []
+        request['workerMcpServers'] = names
+        if set(names) & (set(host_tools.PI_MCP_NAMES) | {'unreal-connector', 'unreal_connector'}):
+            raise SandboxUnavailable('Brokered host services must use Magazine requires.services, not worker MCP')
+        agent = Path(self.config['agentDir'])
+        selected = None
+        if names:
+            source = agent / 'mcp.json'
+            if source.is_symlink() or not source.is_file():
+                raise SandboxUnavailable('Pi MCP configuration is unavailable or linked')
+            try:
+                original = json.loads(source.read_text(encoding='utf-8-sig'))
+                servers = original['mcpServers']
+                if not isinstance(servers, dict) or any(n not in servers for n in names):
+                    raise ValueError('authorised server is missing')
+                selected = {}
+                for name in names:
+                    config = servers[name]
+                    if not isinstance(config, dict):
+                        raise ValueError('invalid server configuration')
+                    selected[name] = {**config, 'exposure': 'deferred'}
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                raise SandboxUnavailable('Authorised Pi MCP configuration could not be prepared') from error
         temp = Path(self.config['dataDir']) / 'temp'
         temp.mkdir(mode=0o700, exist_ok=True)
         scratch = temp / f'worker-{uuid.uuid4().hex}'
-        for sub in ('', 'home', 'tmp', 'agent'):
-            (scratch / sub).mkdir(mode=0o700)
-        agent = Path(self.config['agentDir'])
-        for name in _AGENT_FILES:
-            source = agent / name
-            if source.is_file():
-                shutil.copyfile(source, scratch / 'agent' / name)
-                os.chmod(scratch / 'agent' / name, 0o600)
-        store = Path(self.config['dataDir']) / 'models-store.json'
-        if store.is_file() and not store.is_symlink():
-            shutil.copyfile(store, scratch / 'agent' / 'models-store.json')
-        request['agentDir'] = str(scratch / 'agent')
-        request['modelsStorePath'] = str(scratch / 'agent' / 'models-store.json')
-        return scratch
+        try:
+            for sub in ('', 'home', 'tmp', 'agent'):
+                (scratch / sub).mkdir(mode=0o700)
+            for name in _AGENT_FILES:
+                source = agent / name
+                if source.is_file():
+                    shutil.copyfile(source, scratch / 'agent' / name)
+                    os.chmod(scratch / 'agent' / name, 0o600)
+            # Only selected servers enter the private worker agent directory.
+            if selected is not None:
+                target = scratch / 'agent' / 'mcp.json'
+                target.write_text(json.dumps({'mcpServers': selected}), encoding='utf-8')
+                os.chmod(target, 0o600)
+                request['extensionPaths'] = list(request.get('extensionPaths') or []) + ['builtin:tool-search', 'builtin:mcp']
+            store = Path(self.config['dataDir']) / 'models-store.json'
+            if store.is_file() and not store.is_symlink():
+                shutil.copyfile(store, scratch / 'agent' / 'models-store.json')
+            request['agentDir'] = str(scratch / 'agent')
+            request['modelsStorePath'] = str(scratch / 'agent' / 'models-store.json')
+            return scratch
+        except BaseException:
+            shutil.rmtree(scratch, ignore_errors=True)
+            raise
 
     def _policy(self, request, scratch, writable):
         """Kernel policy for the worker and for the nested tool domain.
@@ -257,7 +297,13 @@ class PiDispatch:
         read = [{'path': p, 'real': None, 'protected_ok': False} for p in readable_complement(protected)]
         read.append({'path': plugin, 'real': plugin, 'protected_ok': True})
         read.append({'path': str(scratch), 'real': os.path.realpath(scratch), 'protected_ok': True})
-        for path in list(self.config.get('extensionPaths') or []) + list(self.config.get('workerReadPaths') or []):
+        resource_paths = (list(self.config.get('extensionPaths') or []) +
+                          list(self.config.get('skillPaths') or []) +
+                          list(self.config.get('promptTemplatePaths') or []) +
+                          list(self.config.get('workerReadPaths') or []))
+        for path in resource_paths:
+            if path == 'builtin:codemode':
+                continue  # SDK code, not a filesystem grant
             literal = os.path.normpath(os.path.abspath(path))
             if os.path.realpath(path) != literal:
                 raise SandboxUnavailable(f'Configured worker path {path} contains a symbolic link; configure its real '
@@ -286,7 +332,8 @@ class PiDispatch:
         env = {k: v for k, v in os.environ.items() if _ENV_ALLOW.match(k) or k in names}
         env.update(PI_OFFLINE='1')
         if scratch is not None:
-            env.update(HOME=str(scratch / 'home'), TMPDIR=str(scratch / 'tmp'))
+            env.update(HOME=str(scratch / 'home'), TMPDIR=str(scratch / 'tmp'),
+                       PI_CODING_AGENT_DIR=str(scratch / 'agent'))
         return env
 
     async def _spawn(self, request):

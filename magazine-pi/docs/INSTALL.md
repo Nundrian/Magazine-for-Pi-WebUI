@@ -1,4 +1,4 @@
-# Install or update Magazine 0.1.0-pi.10.6
+# Install or update Magazine 0.1.0-pi.10.8
 
 Plugin ID: `magazine-pi`. This is the native Pi plugin, separate from Open WebUI
 Magazine and the older Magazine Simple for Pi plugin. The distributed ZIP contains
@@ -44,7 +44,7 @@ Get-Content .\magazine-pi\manifest.json
 
 Commit `83c36bf7456504fc32a34893d9feee06e1c5976e` remains the reviewed pi.10.5 execution baseline. Later updates add the assignment-file client and raise the manifest limit; checking out that historical commit omits both. See [current import limits](IMPORT-LIMITS.md).
 
-Confirm version 0.1.0-pi.10.6. The folder to install is `magazine-pi`, not the repository root. Stage it at a path accessible to the existing Pi host and use the supported plugin installation/update lifecycle below. Do not clone over an installed plugin or private configuration. For an already functioning deployment, do not rebuild images, recreate containers, change mounts or modify other applications just to update Magazine. If packaging is preferred, build locally with `python scripts/build_release.py` from the repository root.
+Confirm version 0.1.0-pi.10.8. The folder to install is `magazine-pi`, not the repository root. Stage it at a path accessible to the existing Pi host and use the supported plugin installation/update lifecycle below. Do not clone over an installed plugin or private configuration. For an already functioning deployment, do not rebuild images, recreate containers, change mounts or modify other applications just to update Magazine. If packaging is preferred, build locally with `python scripts/build_release.py` from the repository root.
 
 Read [pi.10.5 corrective notes](PI105-CORRECTIVE.md) for acceptance and rollback restrictions. Verify an idle checkpoint and preserve the actual state volume before changing the plugin.
 
@@ -55,7 +55,7 @@ manifest.json, index.mjs, client/ and the Python service files. For a Compose
 service called `pi-web-ui`, from the folder containing its Compose file:
 
 ```powershell
-Expand-Archive -LiteralPath .\Magazine-Pi-0.1.0-pi.10.6-plugin.zip -DestinationPath .\package
+Expand-Archive -LiteralPath .\Magazine-Pi-0.1.0-pi.10.8-plugin.zip -DestinationPath .\package
 $packagePath = (Resolve-Path .\package).Path
 docker compose stop pi-web-ui
 docker compose run --rm --no-deps --volume "${packagePath}:/opt/magazine-install:ro" pi-web-ui install /opt/magazine-install/magazine-pi --data-dir /app/.pi-web
@@ -96,7 +96,7 @@ started. `"off"` is an explicit, unsafe opt-out. Check **Manage â†’ Worker 
 configuration inside that volume rather than assuming a Windows `data` folder.
 
 Start with `docker compose up -d`, use Pi's native token sign-in, then open
-**Plugins â†’ Magazine**. Confirm version 0.1.0-pi.10.6. Native token, networking
+**Plugins â†’ Magazine**. Confirm version 0.1.0-pi.10.8. Native token, networking
 and model-provider setup remain Pi's responsibility; no extra login service is
 added by Magazine. Ollama chat models are discovered automatically where supported; saved model assignments are preserved.
 
@@ -170,3 +170,4 @@ SDK worker survives before replacing the plugin. A retained queue alone is not
 an active worker. Install this version without starting a workflow, then use
 [Reconcile interrupted run](RESTART-RECOVERY.md). Keep the run for inspection or
 delete it later through the normal confirmation interface.
+

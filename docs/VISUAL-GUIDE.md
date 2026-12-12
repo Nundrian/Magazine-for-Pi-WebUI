@@ -73,11 +73,13 @@ Set up is the review stage before you create a new saved run.
 - **Workflow steps** preserves the order. Expand a cartridge to read its full
   prompt. Selection checkboxes are used for bulk model assignment; they are
   not a command to omit unchecked cartridges from execution.
-- **Model assignments (JSON)** lets you choose an assignments file and automatically
-  fill every model selection after validation. Loading it does not prepare or start
-  work. Expand **Create a plan with GPT/Claude (optional)** to build a brief for an
-  external planner; review sensitive prompts before copying. Magazine sends no
-  automatic external AI request. Pasted JSON has separate Validate and Apply controls.
+- **Model assignments** has one control, **Upload assignments JSON**: choosing a file
+  checks it and fills every model selection, reporting e.g. “150 of 150 models
+  assigned”. It does not prepare or start work. A ZIP that contains
+  `model-assignments.json` also offers **Use assignments from this workflow**.
+  **More options** holds pasted JSON (separate Validate and Apply), export, and the
+  GPT/Claude planning brief (review sensitive prompts before copying; Magazine sends
+  no automatic external AI request).
 - **Tools and protection** controls selected allowed tools, Antiloop and the
   handover mode. No tools are selected by default. A shell tool has real Pi-process
   permissions; the tool list is not a filesystem sandbox.

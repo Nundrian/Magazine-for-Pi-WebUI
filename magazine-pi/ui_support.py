@@ -67,34 +67,102 @@ def check(ok, message, code=400):
         raise SupportError(message, code)
 
 
+def _quoted(value, limit=120):
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return '“' + (text if len(text) <= limit else text[:limit - 1] + '…') + '”'
+
+
+def _some(items, limit=5):
+    items = list(items)
+    shown = ', '.join(str(i) for i in items[:limit])
+    return shown + (f' and {len(items) - limit} more' if len(items) > limit else '')
+
+
+def _cartridge_mismatch(found, ordered_ids):
+    """Explain exactly how a plan's cartridge list differs from the workflow."""
+    if not isinstance(found, list) or not all(isinstance(i, str) for i in found):
+        return 'The file needs cartridge_ids: the list of this workflow\'s cartridge IDs, in order'
+    expected = set(ordered_ids)
+    duplicates = sorted({i for i in found if found.count(i) > 1})
+    missing = [i for i in ordered_ids if i not in set(found)]
+    extra = [i for i in found if i not in expected]
+    parts = [f'Cartridge IDs do not match the loaded workflow (file lists {len(found)}, workflow has {len(ordered_ids)})']
+    if missing:
+        parts.append('missing from the file: ' + _some(missing))
+    if extra:
+        parts.append('not in this workflow: ' + _some(extra))
+    if duplicates:
+        parts.append('listed more than once: ' + _some(duplicates))
+    if not (missing or extra or duplicates):
+        at = next(i for i, (a, b) in enumerate(zip(found, ordered_ids)) if a != b)
+        parts.append(f'order differs at step {at + 1}: the file has {found[at]}, the workflow has {ordered_ids[at]}')
+    return '; '.join(parts)
+
+
+def _near_matches(model, available):
+    """Suggestions only. Magazine never substitutes a model for the one requested."""
+    if not isinstance(model, str) or not model:
+        return []
+    low = model.lower()
+    base = low.split('/', 1)[-1]
+    found = [m for m in available if m.lower() == low or m.lower().split('/', 1)[-1] in (base, base + ':latest')
+             or (base.endswith(':latest') and m.lower().split('/', 1)[-1] == base[:-7])]
+    return sorted(found)[:3]
+
+
 def validate_plan(plan, workflow_name, ordered_ids, available_models):
+    """Validate the whole plan before returning any applicable mapping.
+
+    Nothing is partially accepted: every check passes or the plan is rejected
+    with one message that names the cartridges and models needing attention."""
     from model_selection import select_thinking
-    """Validate the whole plan before returning any applicable mapping."""
     try:
         raw = plan if isinstance(plan, str) else json.dumps(plan, allow_nan=False)
-        check(len(raw.encode('utf-8')) <= PLAN_BYTES, 'Model plan exceeds 128 KiB')
+        size = len(raw.encode('utf-8'))
+        check(size <= PLAN_BYTES, f'Model plan exceeds 128 KiB ({size // 1024} KiB)')
         value = ho.strict_json(raw)
     except (TypeError, ValueError) as exc:
         raise SupportError('Invalid model plan: ' + str(exc)) from None
-    check(isinstance(value, dict), 'Model plan must be an object')
+    check(isinstance(value, dict), 'Model plan must be a JSON object')
     version = value.get('schema_version')
-    check(version in ('1.0', '1.1'), 'Model plan schema_version must be 1.0 or 1.1')
+    check(version in ('1.0', '1.1'), f'Model plan schema_version must be 1.0 or 1.1, not {_quoted(version)}')
     reasoning = {'default_thinking_level', 'cartridge_thinking_levels'} if version == '1.1' else set()
     fields = {'schema_version', 'workflow_name', 'cartridge_ids', 'cartridge_models', 'default_model', 'rationale'}
-    check(set(value) <= fields | reasoning, 'Unknown model-plan field')
-    check(value.get('workflow_name') == workflow_name, 'Model plan belongs to a different workflow')
-    check(value.get('cartridge_ids') == ordered_ids and len(set(ordered_ids)) == len(ordered_ids), 'Model plan cartridge IDs must match the exact ordered workflow')
+    unknown = sorted(set(value) - fields - reasoning)
+    check(not unknown, 'Unknown model-plan field: ' + _some(_quoted(k) for k in unknown))
+    if value.get('workflow_name') != workflow_name:
+        raise SupportError(f'Model plan belongs to a different workflow: the file is for {_quoted(value.get("workflow_name"))}, '
+          f'but the loaded workflow is {_quoted(workflow_name)}')
+    check(len(set(ordered_ids)) == len(ordered_ids), 'The loaded workflow repeats a cartridge ID')
+    if value.get('cartridge_ids') != ordered_ids:
+        raise SupportError(_cartridge_mismatch(value.get('cartridge_ids'), ordered_ids))
     mapping = value.get('cartridge_models', {})
-    check(isinstance(mapping, dict) and set(mapping) <= set(ordered_ids), 'Unknown cartridge in model plan')
+    check(isinstance(mapping, dict), 'cartridge_models must map cartridge IDs to model IDs')
+    foreign = [k for k in mapping if k not in set(ordered_ids)]
+    check(not foreign, 'Unknown cartridge in model plan cartridge_models: ' + _some(foreign))
     default = value.get('default_model')
     available = set(available_models)
     if default is not None:
-        check(isinstance(default, str) and default in available, 'Default model is unavailable in Pi catalogue')
-    resolved = {}
+        check(isinstance(default, str) and default in available,
+              f'Default model {_quoted(default)} is unavailable in Pi catalogue')
+    resolved, unassigned, missing = {}, [], {}
     for cid in ordered_ids:
         model = mapping.get(cid, default)
-        check(isinstance(model, str) and model in available, f'Choose an exact available Pi model for {cid}: {model}')
-        resolved[cid] = model
+        if model is None:
+            unassigned.append(cid)
+        elif not isinstance(model, str) or model not in available:
+            missing.setdefault(model if isinstance(model, str) else json.dumps(model), []).append(cid)
+        else:
+            resolved[cid] = model
+    problems = []
+    if unassigned:
+        problems.append(f'{len(unassigned)} cartridge(s) have no model and the file has no default_model: ' + _some(unassigned))
+    for model, cids in missing.items():
+        hint = _near_matches(model, available)
+        problems.append(f'{_quoted(model)} is not in Pi\'s model list (used by {len(cids)} cartridge(s): {_some(cids)})'
+                        + (f'; Pi has {_some(_quoted(h) for h in hint)}' if hint else ''))
+    check(not problems, f'Choose an exact available Pi model for {len(ordered_ids) - len(resolved)} of '
+          f'{len(ordered_ids)} cartridges. ' + '. '.join(problems) + '. No model was substituted')
     rationale = value.get('rationale', {})
     check(isinstance(rationale, dict) and set(rationale) <= set(ordered_ids)
           and all(isinstance(v, str) and len(v) <= 2000 for v in rationale.values()), 'Invalid model-plan rationale')

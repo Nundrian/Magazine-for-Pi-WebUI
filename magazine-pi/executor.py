@@ -332,6 +332,20 @@ class CartridgeExecutor:
             method="boundary-between-attempts")
         raise rc.StopRequested(stopped)
 
+    def pause_boundary(self):
+        """Retire the claim only after the current cartridge committed READY."""
+        if self.scheduler is None or not self.scheduler.describe(self.run_id)["pause_requested"]:
+            return False
+        from magazine import recovery_action
+        from magazine.execution_meta import HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES
+        recovery_action.persist_error_halt(
+            self.state_path, self.lock_path, self.owner, self.prepared.attempt,
+            self.prepared.identity, RuntimeError("Operator paused between cartridges"),
+            ready_retire_reason=HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES,
+        )
+        self.scheduler.mark_paused(self.run_id)
+        return True
+
     def automatic_allowance(self):
         if self.mode in (proto.LEGACY_PI5, "legacy_text"):
             return 1  # pi.5 compatible: one attempt per explicit Start

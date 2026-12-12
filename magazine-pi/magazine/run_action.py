@@ -55,6 +55,7 @@ from magazine.execution_meta import (
     HALT_REASON_LOST_OWNER_READY,
     HALT_REASON_TASK_CANCELLED_BETWEEN_CARTRIDGES,
     HALT_REASON_TASK_FAILED_BETWEEN_CARTRIDGES,
+    HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES,
     load_execution_metadata,
     save_execution_metadata,
     utc_now_iso,
@@ -500,6 +501,7 @@ def persist_admit_run(
                 HALT_REASON_LOST_OWNER_READY,
                 HALT_REASON_TASK_FAILED_BETWEEN_CARTRIDGES,
                 HALT_REASON_TASK_CANCELLED_BETWEEN_CARTRIDGES,
+                HALT_REASON_OPERATOR_PAUSED_BETWEEN_CARTRIDGES,
             ):
                 next_attempt = existing_claim.attempt + 1
             else:

@@ -279,9 +279,32 @@ export async function execute(request, onSession = () => {}, shouldAbort = () =>
   const settingsManager = SettingsManager.inMemory({packages:[],extensions:[],skills:[],prompts:[],themes:[],
     compaction:execution.compaction,retry:{enabled:false,provider:{maxRetries:0}},cacheWarming:{mode:'off'},
     ...(request.shellCommandPrefix ? {shellCommandPrefix:request.shellCommandPrefix} : {})});
+  const builtins = (request.extensionPaths || []).filter(p=>typeof p === 'string' && p.startsWith('builtin:'));
+  if (builtins.some(p=>!['builtin:codemode','builtin:tool-search','builtin:mcp'].includes(p)))
+    throw new Error('Configured built-in Pi extension is unsupported by this Magazine adapter');
+  const mcpFactories = (request.workerMcpServers || []).length ? [
+    {name:'tool-search',factory:sdk.createToolSearchExtension(),replaceable:true,builtin:true},
+    {name:'mcp',factory:sdk.createMcpExtension(),replaceable:true,builtin:true},
+  ] : [];
+  if (!(request.workerMcpServers || []).length && builtins.some(p=>p==='builtin:mcp' || p==='builtin:tool-search'))
+    throw new Error('MCP built-ins require an authorised worker MCP server and selected tool_search');
+  if ((request.workerMcpServers || []).length &&
+      (typeof sdk.createToolSearchExtension!=='function' || typeof sdk.createMcpExtension!=='function'))
+    throw new Error(`Pi SDK ${version} has no supported MCP tool-search integration`);
+  if (builtins.includes('builtin:codemode') && typeof sdk.createCodemodeExtension!=='function')
+    throw new Error(`Pi SDK ${version} has no supported codemode integration`);
+  const extensionFactories = [...mcpFactories,
+    ...(builtins.includes('builtin:codemode') ?
+      [{name:'codemode',factory:sdk.createCodemodeExtension({models:false}),replaceable:true,builtin:true}] : [])];
+  for (const resource of [...(request.skillPaths || []), ...(request.promptTemplatePaths || [])])
+    if (typeof resource !== 'string' || !path.isAbsolute(resource) || !fs.existsSync(resource))
+      throw new Error('Configured worker skill or prompt template is unavailable');
   const resourceLoader = new DefaultResourceLoader({cwd:request.cwd,agentDir:request.agentDir,settingsManager,
     noExtensions:true,noSkills:true,noPromptTemplates:true,noThemes:true,noContextFiles:true,
+    extensionFactories,
     additionalExtensionPaths:request.extensionPaths || [],
+    additionalSkillPaths:request.skillPaths || [],
+    additionalPromptTemplatePaths:request.promptTemplatePaths || [],
     systemPrompt:'Execute the current independently prepared cartridge. Use only the available tools when needed. Report your actual work and any uncertainty. Do not claim checks you have not performed.',
     appendSystemPrompt:[],agentsFilesOverride:()=>({agentsFiles:[]}),appendSystemPromptOverride:()=>[]});
   await resourceLoader.reload();
@@ -302,7 +325,10 @@ export async function execute(request, onSession = () => {}, shouldAbort = () =>
     if (modelFallbackMessage) throw new Error('Pi attempted model substitution');
     await session.bindExtensions({});
     const tools = session.getAllTools().map(t=>({id:t.name,name:t.label || t.name,description:t.description}));
-    if (isCatalogue) return {models:catalogue,tools:tools.filter(t=>t.id!==PUBLISHER_TOOL),piVersion:version,ollama:discovery.status};
+    if (isCatalogue) return {models:catalogue,tools:tools.filter(t=>t.id!==PUBLISHER_TOOL),
+      skills:resourceLoader.getSkills().skills.map(s=>({name:s.name,description:s.description})),
+      prompts:resourceLoader.getPrompts().prompts.map(p=>({name:p.name,description:p.description})),
+      piVersion:version,ollama:discovery.status};
     if (request.executionSettings && session.thinkingLevel !== execution.thinkingLevel)
       throw new Error('Pi reasoning capabilities changed after preparation; prepare a new run');
     if (expectedTools.some(t=>!tools.some(x=>x.id===t))) throw new Error('Requested tool unavailable');
@@ -338,7 +364,8 @@ export async function execute(request, onSession = () => {}, shouldAbort = () =>
       } catch {}
     });
     if (shouldAbort()) throw new Error('Worker stopped before inference');
-    try { await session.prompt(request.prompt,{expandPromptTemplates:false}); } finally { unsubscribe(); }
+    const expandResources = Boolean(request.promptTemplatePaths?.length || request.skillPaths?.length);
+    try { await session.prompt(request.prompt,{expandPromptTemplates:expandResources}); } finally { unsubscribe(); }
     if (shouldAbort()) throw new Error('Worker aborted');
     if (session.model.provider !== selected.provider || session.model.id !== selected.id) throw new Error('Worker changed assigned model');
     const last = lastAssistant;
@@ -351,7 +378,10 @@ export async function execute(request, onSession = () => {}, shouldAbort = () =>
     if (header?.type !== 'session' || header.id !== sessionManager.getSessionId()) throw new Error('Saved Pi session identity mismatch');
     const messages = transcript.filter(e=>e.type==='message').map(e=>e.message);
     const users = messages.filter(m=>m.role==='user');
-    if (users.length !== 1 || textOf(users[0]) !== request.prompt) throw new Error('Saved Pi session prompt mismatch');
+    const savedPrompt = users.length === 1 ? textOf(users[0]) : '';
+    if (users.length !== 1 || (savedPrompt !== request.prompt &&
+        (!expandResources || !request.prompt.startsWith('/') || !savedPrompt.trim())))
+      throw new Error('Saved Pi session prompt mismatch');
     const savedLast = messages.filter(m=>m.role==='assistant').at(-1);
     if (last && (savedLast?.stopReason !== last.stopReason || textOf(savedLast) !== text))
       throw new Error('Saved Pi session result mismatch');
